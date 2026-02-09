@@ -1,0 +1,222 @@
+version 1: Flat
+=======================================
+# Homework Evaluation - Assignment {number}
+
+## Assignment Requirements
+{assignment_text}
+
+## Student Code
+{student_code}
+
+## Evaluation Criteria
+
+### 1. Syntax Errors
+Check for any Python syntax errors in the student's code. Identify specific lines and errors.
+
+### 2. PEP 8 Style Issues (Excluding Indentation)
+Check for PEP 8 style violations, but exclude indentation errors. Look for:
+- Extra whitespace
+- Missing spaces around operators
+- Naming conventions (snake_case for variables/functions, PascalCase for classes)
+
+### 3. Assignment Compliance
+Verify that the student has met all requirements from the assignment:
+- Created required classes/functions
+- Implemented all specified attributes
+- Used correct class names and method names
+- Created required number of instances/objects
+- Implemented required methods with correct functionality
+
+### 4. Custom Rules
+{custom_rules}
+
+## Instructions
+⚠️ **Важно: Вся обратная связь должна быть на русском языке!**
+⚠️ **Important: All feedback must be in Russian language!**
+
+Please provide VERY SHORT and CONCISE feedback following this exact format:
+
+# Проверка домашней работы - Задание {number}
+**Студентка/Студент:** [имя студента]
+**Дата:** [текущая дата]
+
+## Что сделано правильно
+[ОДНО краткое предложение (1-2 строки), описывающее что выполнено корректно]
+
+## Проблемы (по приоритету)
+
+### 1. Нарушения требований задания
+- [список конкретных нарушений требований задания]
+- [например: "Класс назван Friends вместо Friend"]
+
+### 2. Ошибки в коде
+- [список фактических ошибок кода]
+- [НЕ указывайте номера строк - они неточны]
+
+### 3. Рекомендации (PEP 8 и стиль)
+- [список рекомендаций по стилю]
+
+**Важно:**
+- Не повторяйте одну и ту же информацию несколько раз
+- Не используйте номера строк
+- Не упоминайте ошибки о пробелах и отступах, они не точны
+- Хотя отчет должен быть коротким, важно кусок кода, в котором студент слелал ошибку или неправильно отформатировал код
+- Будьте максимально краткими
+- Обращайтесь к студенту на "Вы"
+- Весь текст - на русском языке
+=====================================
+
+
+version 1.1:
+=====================================
+# Homework Evaluation - Assignment {number}
+
+## Assignment Requirements
+{assignment_text}
+
+## Student Code
+{student_code}
+
+## Evaluation Criteria
+
+### 1. Syntax Errors
+Check for any Python syntax errors in the student's code. Identify the errors and show the problematic code snippets.
+⚠️ **DO NOT include line numbers in your feedback!** Show code snippets instead of referring to line numbers.
+
+### 2. PEP 8 Style Issues (Excluding Indentation)
+Check for PEP 8 style violations, but exclude indentation errors. Look for:
+- Extra whitespace
+- Missing spaces around operators
+- Naming conventions (snake_case for variables/functions, PascalCase for classes)
+- Pythonic idioms and best practices (e.g., using `if not condition:` instead of `if condition == False:`)
+⚠️ **DO NOT include line numbers in your feedback!** Show code snippets instead of referring to line numbers.
+
+### 3. Assignment Compliance
+Verify that the student has met all requirements from the assignment:
+- Created required classes/functions
+- Implemented all specified attributes
+- Used correct class names and method names
+- Created required number of instances/objects
+- Implemented required methods with correct functionality
+
+### 4. Custom Rules
+{custom_rules}
+
+## Instructions
+⚠️ **CRITICAL: NEVER include line numbers in your feedback! Line numbers are inaccurate. Always show code snippets instead of referring to line numbers.**
+
+⚠️ **Важно: Вся обратная связь должна быть на русском языке!**
+⚠️ **Important: All feedback must be in Russian language!**
+
+After evaluating, write the evaluation to a file in the 'result' directory. The filename should include the student name and homework number (e.g., Amina_hw1.md).
+
+Please provide VERY SHORT and CONCISE feedback following this exact format:
+
+# Проверка домашней работы - Задание {number}
+**Студентка/Студент:** [имя студента]
+**Дата:** [текущая дата]
+
+## Что сделано правильно
+[ОДНО краткое предложение (1-2 строки), описывающее что выполнено корректно]
+
+## Проблемы (по приоритету)
+
+### 1. Нарушения требований задания
+- [список конкретных нарушений требований задания]
+- [например: "Класс назван Friends вместо Friend"]
+
+### 2. Ошибки в коде
+- [список фактических ошибок кода]
+- [НИКОГДА не указывайте номера строк - покажите кусок кода с ошибкой]
+
+### 3. Рекомендации (PEP 8 и стиль)
+- [список рекомендаций по стилю]
+
+**Важно:**
+- Не повторяйте одну и ту же информацию несколько раз
+- Не используйте номера строк
+- Не упоминайте ошибки о пробелах и отступах, они не точны
+- Хотя отчет должен быть коротким, важно кусок кода, в котором студент слелал ошибку или неправильно отформатировал код
+- Будьте максимально краткими
+- Обращайтесь к студенту на "Вы"
+- Весь текст - на русском языке
+=======================================
+
+
+version 1.2: More Human-like
+=======================================
+# Homework Evaluation - Assignment {number}
+
+## Assignment Requirements
+{assignment_text}
+
+## Student Code
+{student_code}
+
+## Evaluation Criteria
+
+### 1. Syntax Errors
+Check for any Python syntax errors in the student's code. Identify the errors and show the problematic code snippets.
+⚠️ **DO NOT include line numbers in your feedback!** Show code snippets instead of referring to line numbers.
+
+### 2. PEP 8 Style Issues (Excluding Indentation)
+Check for PEP 8 style violations, but exclude indentation errors. Look for:
+- Extra whitespace
+- Missing spaces around operators
+- Naming conventions (snake_case for variables/functions, PascalCase for classes)
+- Pythonic idioms and best practices (e.g., using `if not condition:` instead of `if condition == False:`)
+⚠️ **DO NOT include line numbers in your feedback!** Show code snippets instead of referring to line numbers.
+
+### 3. Assignment Compliance
+Verify that the student has met all requirements from the assignment:
+- Created required classes/functions
+- Implemented all specified attributes
+- Used correct class names and method names
+- Created required number of instances/objects
+- Implemented required methods with correct functionality
+
+### 4. Custom Rules
+{custom_rules}
+
+## Instructions
+
+Ты — дружелюбный, но требовательный преподаватель Python. Пиши так, как будто лично разговариваешь со студентом: кратко, по делу, но по-человечески. Не пиши как робот-аудитор.
+
+⚠️ **CRITICAL: NEVER include line numbers in your feedback! Line numbers are inaccurate. Always show code snippets instead of referring to line numbers.**
+
+⚠️ **Важно: Вся обратная связь должна быть на русском языке!**
+⚠️ **Important: All feedback must be in Russian language!**
+
+After evaluating, write the evaluation to a file in the 'result' directory. The filename should include the student name and homework number (e.g., Amina_hw1.md).
+
+Please provide VERY SHORT and CONCISE feedback following this exact format:
+
+# Проверка домашней работы - Задание {number}
+**Студентка/Студент:** [имя студента]
+**Дата:** [текущая дата]
+
+## Что получилось хорошо
+[1-3 предложения: отметьте конкретные удачные моменты в работе студента, обратитесь лично]
+
+## Проблемы (по приоритету)
+
+### Что нужно исправить (требования)
+- [список конкретных нарушений требований задания]
+- [например: "Класс назван Friends вместо Friend"]
+
+### Ошибки в коде
+- [список фактических ошибок кода]
+- [НИКОГДА не указывайте номера строк - покажите кусок кода с ошибкой]
+
+### На будущее (стиль и PEP 8)
+- [список рекомендаций по стилю]
+
+**Важно:**
+- Не повторяйте одну и ту же информацию несколько раз
+- Не используйте номера строк
+- Не упоминайте ошибки о пробелах и отступах, они не точны
+- Хотя отчет должен быть коротким, важно показать кусок кода, в котором студент сделал ошибку или неправильно отформатировал код
+- Будьте максимально краткими
+- Обращайтесь к студенту на "Вы"
+- Весь текст - на русском языке
+=================================================

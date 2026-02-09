@@ -1,0 +1,15 @@
+__pycache__/
+venv/
+.venv/
+.env
+.ruff_cache/
+
+# ai tooling
+.serena/
+.claude/
+
+# project specific
+prompts/
+result/
+work/
+evaluations.html
