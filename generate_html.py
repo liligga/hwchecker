@@ -6,7 +6,15 @@ from constants import HTML_PAGE_TOP, HTML_PAGE_BOTTOM, HTML_PAGE_MIDDLE
 
 
 def parse_filename(filename):
-    """Extract student name and homework number from filename."""
+    """
+    Извлекает имя студента и номер задания из имени файла.
+
+    Args:
+        filename: Имя файла
+
+    Returns:
+        tuple: (имя_студента, номер_задания) или (None, None)
+    """
     patterns = [
         r"^(.+?)_hw_(\d+)\.(md|txt)$",
         r"^(.+?)_hw(\d+)\.(md|txt)$",
@@ -30,7 +38,15 @@ def parse_filename(filename):
 
 
 def read_evaluation(file_path):
-    """Read evaluation content from file."""
+    """
+    Читает содержимое оценки из файла.
+
+    Args:
+        file_path: Путь к файлу
+
+    Returns:
+        str or None: Содержимое файла или None при ошибке
+    """
     try:
         return file_path.read_text(encoding="utf-8")
     except:
@@ -38,7 +54,15 @@ def read_evaluation(file_path):
 
 
 def scan_result_directory(result_dir="result"):
-    """Scan result directory and build data structure."""
+    """
+    Сканирует директорию result и строит структуру данных оценок.
+
+    Args:
+        result_dir: Директория с результатами
+
+    Returns:
+        dict: Структура данных оценок по студентам и заданиям
+    """
     result_path = Path(result_dir)
 
     if not result_path.exists():
@@ -66,7 +90,13 @@ def scan_result_directory(result_dir="result"):
 
 
 def generate_html(evaluations, output_file="evaluations.html"):
-    """Generate HTML file with student evaluations."""
+    """
+    Генерирует HTML файл с оценками студентов.
+
+    Args:
+        evaluations: Словарь с данными оценок
+        output_file: Имя выходного HTML файла
+    """
 
     students_list = sorted(evaluations.keys())
     evaluations_json = json.dumps(evaluations, ensure_ascii=False, indent=2)
@@ -80,7 +110,7 @@ def generate_html(evaluations, output_file="evaluations.html"):
                     <div class="homework-count">{hw_count} homework(s)</div>
                 </div>
         """
-    html_content += (HTML_PAGE_MIDDLE + evaluations_json + HTML_PAGE_BOTTOM)
+    html_content += HTML_PAGE_MIDDLE + evaluations_json + HTML_PAGE_BOTTOM
 
     with open(output_file, "w", encoding="utf-8") as f:
         f.write(html_content)
@@ -90,7 +120,12 @@ def generate_html(evaluations, output_file="evaluations.html"):
 
 
 def main():
-    """Main function to generate HTML from evaluation results."""
+    """
+    Основная функция для генерации HTML из результатов оценки.
+
+    Сканирует директорию result и создаёт HTML файл с
+    интерактивным отображением оценок.
+    """
     result_dir = "result"
 
     evaluations = scan_result_directory(result_dir)

@@ -1,129 +1,14 @@
-import os
-import re
-from pathlib import Path
-from constants import GENERAL_PROMPT
-
-
-def get_prompt_template():
-    """Returns the base prompt template for homework evaluation."""
-    return GENERAL_PROMPT
-
-
-def get_custom_rules():
-    """Returns custom error checking rules. Modify this section to add your own rules."""
-    return """- Check if classes have all required attributes
-- Verify methods have correct signatures
-- Ensure proper class inheritance is used
-- Check if required number of objects are created
-- Verify method outputs match expected format"""
-
-
-def find_student_work_files(assignment_number, work_dir="work"):
-    """Find student work files matching the assignment number."""
-    work_path = Path(work_dir)
-    if not work_path.exists():
-        return []
-
-    patterns = [
-        rf"hw_{assignment_number}\.py$",
-        rf"homework{assignment_number}\.py$",
-        rf"homework_{assignment_number}\.py$",
-        rf"hw{assignment_number}\.py$",
-    ]
-
-    matching_files = []
-    for file_path in work_path.glob("*.py"):
-        for pattern in patterns:
-            if re.match(pattern, file_path.name):
-                matching_files.append(file_path)
-                break
-
-    return matching_files
-
-
-def read_assignment_text(assignment_number, homeworks_dir="homeworks"):
-    """Read assignment text from homeworks directory."""
-    assignment_path = Path(homeworks_dir) / f"{assignment_number}.md"
-    if assignment_path.exists():
-        return assignment_path.read_text(encoding="utf-8")
-    return None
-
-
-def read_student_code(file_path):
-    """Read student code from file."""
-    return file_path.read_text(encoding="utf-8")
-
-
-def generate_prompt(assignment_number, assignment_text, student_files):
-    """Generate evaluation prompt combining assignment and student code."""
-    student_code = ""
-
-    for idx, file_path in enumerate(student_files, 1):
-        code = read_student_code(file_path)
-        student_code += f"\n# File: {file_path.name}\n\n{code}\n"
-        student_code += "-" * 80 + "\n"
-
-    prompt = get_prompt_template().format(
-        number=assignment_number,
-        assignment_text=assignment_text,
-        student_code=student_code,
-        custom_rules=get_custom_rules(),
-    )
-
-    return prompt
-
-
-def save_prompt(assignment_number, prompt, prompts_dir="prompts"):
-    """Save generated prompt to prompts directory."""
-    prompts_path = Path(prompts_dir)
-    prompts_path.mkdir(exist_ok=True)
-
-    output_file = prompts_path / f"{assignment_number}.md"
-    output_file.write_text(prompt, encoding="utf-8")
-    print(f"Prompt saved to: {output_file}")
-
-
-def process_assignment(assignment_number):
-    """Process a single assignment."""
-    print(f"\nProcessing Assignment {assignment_number}...")
-
-    assignment_text = read_assignment_text(assignment_number)
-    if assignment_text is None:
-        print(f"Assignment text not found: homeworks/{assignment_number}.md")
-        return False
-
-    student_files = find_student_work_files(assignment_number)
-    if not student_files:
-        print(f"No student work files found for assignment {assignment_number}")
-        return False
-
-    print(f"Found {len(student_files)} student file(s):")
-    for file_path in student_files:
-        print(f"  - {file_path.name}")
-
-    prompt = generate_prompt(assignment_number, assignment_text, student_files)
-    save_prompt(assignment_number, prompt)
-
-    return True
-
-
-def get_available_assignments(homeworks_dir="homeworks"):
-    """Get list of available assignment numbers."""
-    homeworks_path = Path(homeworks_dir)
-    if not homeworks_path.exists():
-        return []
-
-    assignments = []
-    for file_path in homeworks_path.glob("*.md"):
-        match = re.match(r"(\d+)\.md$", file_path.name)
-        if match:
-            assignments.append(int(match.group(1)))
-
-    return sorted(assignments)
+from utils import get_available_assignments, process_assignment
 
 
 def main():
-    """Main function to run the homework checker."""
+    """
+    Основная функция программы проверки домашних заданий.
+
+    Отображает список доступных заданий и позволяет пользователю
+    выбрать задание для обработки. Создает промпты для оценки
+    работ студентов.
+    """
     print("Homework Checker")
     print("=" * 50)
 
