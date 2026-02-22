@@ -4,12 +4,12 @@ import shutil
 
 def clean_files():
     """
-    Очищает или создаёт директории work, result, prompts.
+    Очищает или создаёт директории submissions, result, prompts.
 
     Если директория существует - удаляет все поддиректории в ней.
     Если директория не существует - создаёт её.
     """
-    directories = ("work", "result", "prompts")
+    directories = ("submissions", "result", "prompts")
     for the_dir in directories:
         current_dir = Path(the_dir)
         if current_dir.exists():

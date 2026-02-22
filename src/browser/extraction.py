@@ -1,0 +1,91 @@
+"""
+extraction.py - Функции извлечения данных со страниц.
+
+Содержит:
+- Извлечение имени студента
+- Извлечение сдачи студента (GitHub ссылка или файл)
+"""
+
+from .constants import (
+    SELECTOR_STUDENT_NAME,
+    SELECTOR_HW_WRAPPER,
+    SELECTOR_FILE_KEEPER,
+)
+from src.config import get_logger
+
+logger = get_logger(__name__)
+
+
+def extract_student_name(page, student_name_selector=None):
+    """
+    Извлекает имя студента со страницы домашнего задания.
+
+    Args:
+        page: Объект страницы Playwright
+        student_name_selector: Селектор элемента с именем студента
+
+    Returns:
+        str: Имя студента или None, если не найдено
+    """
+    if student_name_selector is None:
+        student_name_selector = SELECTOR_STUDENT_NAME
+
+    try:
+        student_name_element = page.locator(student_name_selector)
+        if student_name_element.count() > 0:
+            return student_name_element.first.inner_text().strip()
+        return None
+    except Exception as e:
+        logger.error(f"Ошибка при извлечении имени студента: {e}")
+        return None
+
+
+def extract_student_submission(
+    page, my_github, hw_wrapper_selector=None, file_keeper_selector=None
+):
+    """
+    Извлекает сдачу студента (ссылка на GitHub или файл) со страницы домашнего задания.
+
+    Args:
+        page: Объект страницы Playwright
+        my_github: Имя пользователя GitHub для фильтрации
+        hw_wrapper_selector: Селектор контейнера с домашней работой
+        file_keeper_selector: Селектор контейнера с файлом
+
+    Returns:
+        dict: {"type": "github"|"file"|None, "url": str|None}
+    """
+    if hw_wrapper_selector is None:
+        hw_wrapper_selector = SELECTOR_HW_WRAPPER
+    if file_keeper_selector is None:
+        file_keeper_selector = SELECTOR_FILE_KEEPER
+    try:
+        hw_wrappers = page.locator(hw_wrapper_selector)
+        count = hw_wrappers.count()
+
+        if count == 0:
+            return {"type": None, "url": None}
+
+        wrapper = hw_wrappers.nth(count - 1)
+
+        github_links = wrapper.locator('a[href^="https://github.com"]')
+        github_count = github_links.count()
+
+        for i in range(github_count):
+            link = github_links.nth(i)
+            href = link.get_attribute("href")
+            if href and my_github not in href:
+                return {"type": "github", "url": href}
+
+        file_keeper = wrapper.locator(file_keeper_selector)
+        if file_keeper.count() > 0:
+            file_link = file_keeper.locator("a[href]").first
+            if file_link.count() > 0:
+                href = file_link.get_attribute("href")
+                if href:
+                    return {"type": "file", "url": href}
+
+        return {"type": None, "url": None}
+    except Exception as e:
+        logger.error(f"Ошибка при извлечении сдачи: {e}")
+        return {"type": None, "url": None}

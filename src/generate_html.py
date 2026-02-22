@@ -2,7 +2,7 @@ import os
 import re
 from pathlib import Path
 import json
-from constants import HTML_PAGE_TOP, HTML_PAGE_BOTTOM, HTML_PAGE_MIDDLE
+from src.constants import HTML_PAGE_TOP, HTML_PAGE_BOTTOM, HTML_PAGE_MIDDLE
 
 
 def parse_filename(filename):

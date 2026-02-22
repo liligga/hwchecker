@@ -1,7 +1,7 @@
 import os
 import re
 from pathlib import Path
-from constants import GENERAL_PROMPT
+from src.constants import GENERAL_PROMPT
 
 
 def get_prompt_template():
@@ -28,42 +28,44 @@ def get_custom_rules():
 - Verify method outputs match expected format"""
 
 
-def get_students_with_work(work_dir="work"):
+def get_students_with_work(submissions_dir="submissions"):
     """
-    Находит имена студентов на основе поддиректорий в work/.
+    Находит имена студентов на основе поддиректорий в submissions/.
 
     Args:
-        work_dir: Директория с работами студентов
+        submissions_dir: Директория с работами студентов
 
     Returns:
         list: Список имён студентов
     """
-    work_path = Path(work_dir)
-    if not work_path.exists():
+    submissions_path = Path(submissions_dir)
+    if not submissions_path.exists():
         return []
 
     students = []
-    for subdir in work_path.iterdir():
+    for subdir in submissions_path.iterdir():
         if subdir.is_dir():
             students.append(subdir.name)
 
     return sorted(students)
 
 
-def find_student_work_files(assignment_number, student_name, work_dir="work"):
+def find_student_work_files(
+    assignment_number, student_name, submissions_dir="submissions"
+):
     """
     Находит файлы работ студентов для указанного задания.
 
     Args:
         assignment_number: Номер задания
         student_name: Имя студента
-        work_dir: Директория с работами студентов
+        submissions_dir: Директория с работами студентов
 
     Returns:
         list: Список путей к найденным файлам
     """
-    work_path = Path(work_dir) / student_name
-    if not work_path.exists():
+    submissions_path = Path(submissions_dir) / student_name
+    if not submissions_path.exists():
         return []
 
     patterns = [
@@ -74,7 +76,7 @@ def find_student_work_files(assignment_number, student_name, work_dir="work"):
     ]
 
     matching_files = []
-    for file_path in work_path.glob("*.py"):
+    for file_path in submissions_path.glob("*.py"):
         for pattern in patterns:
             if re.match(pattern, file_path.name):
                 matching_files.append(file_path)
@@ -179,7 +181,7 @@ def process_assignment(assignment_number):
 
     students = get_students_with_work()
     if not students:
-        print(f"No student work directories found in work/")
+        print(f"No student work directories found in submissions/")
         return False
 
     for student_name in students:
