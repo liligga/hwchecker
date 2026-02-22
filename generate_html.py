@@ -71,20 +71,24 @@ def scan_result_directory(result_dir="result"):
 
     evaluations = {}
 
-    for file_path in result_path.glob("*.*"):
-        student_name, hw_num = parse_filename(file_path.name)
+    for student_dir in result_path.iterdir():
+        if not student_dir.is_dir():
+            continue
 
-        if student_name and hw_num:
-            content = read_evaluation(file_path)
+        for file_path in student_dir.glob("*.*"):
+            student_name, hw_num = parse_filename(file_path.name)
 
-            if content:
-                if student_name not in evaluations:
-                    evaluations[student_name] = {}
+            if student_name and hw_num:
+                content = read_evaluation(file_path)
 
-                evaluations[student_name][hw_num] = {
-                    "file": str(file_path),
-                    "content": content,
-                }
+                if content:
+                    if student_name not in evaluations:
+                        evaluations[student_name] = {}
+
+                    evaluations[student_name][hw_num] = {
+                        "file": str(file_path),
+                        "content": content,
+                    }
 
     return evaluations
 

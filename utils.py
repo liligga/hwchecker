@@ -28,18 +28,41 @@ def get_custom_rules():
 - Verify method outputs match expected format"""
 
 
-def find_student_work_files(assignment_number, work_dir="work"):
+def get_students_with_work(work_dir="work"):
+    """
+    Находит имена студентов на основе поддиректорий в work/.
+
+    Args:
+        work_dir: Директория с работами студентов
+
+    Returns:
+        list: Список имён студентов
+    """
+    work_path = Path(work_dir)
+    if not work_path.exists():
+        return []
+
+    students = []
+    for subdir in work_path.iterdir():
+        if subdir.is_dir():
+            students.append(subdir.name)
+
+    return sorted(students)
+
+
+def find_student_work_files(assignment_number, student_name, work_dir="work"):
     """
     Находит файлы работ студентов для указанного задания.
 
     Args:
         assignment_number: Номер задания
+        student_name: Имя студента
         work_dir: Директория с работами студентов
 
     Returns:
         list: Список путей к найденным файлам
     """
-    work_path = Path(work_dir)
+    work_path = Path(work_dir) / student_name
     if not work_path.exists():
         return []
 
@@ -119,17 +142,18 @@ def generate_prompt(assignment_number, assignment_text, student_files):
     return prompt
 
 
-def save_prompt(assignment_number, prompt, prompts_dir="prompts"):
+def save_prompt(assignment_number, student_name, prompt, prompts_dir="prompts"):
     """
     Сохраняет промпт в файл.
 
     Args:
         assignment_number: Номер задания
+        student_name: Имя студента
         prompt: Текст промпта
         prompts_dir: Директория для сохранения промптов
     """
-    prompts_path = Path(prompts_dir)
-    prompts_path.mkdir(exist_ok=True)
+    prompts_path = Path(prompts_dir) / student_name
+    prompts_path.mkdir(parents=True, exist_ok=True)
 
     output_file = prompts_path / f"{assignment_number}.md"
     output_file.write_text(prompt, encoding="utf-8")
@@ -153,17 +177,25 @@ def process_assignment(assignment_number):
         print(f"Assignment text not found: homeworks/{assignment_number}.md")
         return False
 
-    student_files = find_student_work_files(assignment_number)
-    if not student_files:
-        print(f"No student work files found for assignment {assignment_number}")
+    students = get_students_with_work()
+    if not students:
+        print(f"No student work directories found in work/")
         return False
 
-    print(f"Found {len(student_files)} student file(s):")
-    for file_path in student_files:
-        print(f"  - {file_path.name}")
+    for student_name in students:
+        student_files = find_student_work_files(assignment_number, student_name)
+        if not student_files:
+            print(
+                f"No work files found for {student_name} assignment {assignment_number}"
+            )
+            continue
 
-    prompt = generate_prompt(assignment_number, assignment_text, student_files)
-    save_prompt(assignment_number, prompt)
+        print(f"Found {len(student_files)} file(s) for {student_name}:")
+        for file_path in student_files:
+            print(f"  - {file_path.name}")
+
+        prompt = generate_prompt(assignment_number, assignment_text, student_files)
+        save_prompt(assignment_number, student_name, prompt)
 
     return True
 

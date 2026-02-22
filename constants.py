@@ -38,7 +38,7 @@ Verify that the student has met all requirements from the assignment:
 ⚠️ **CRITICAL: NEVER include line numbers in your feedback! Line numbers are inaccurate. Always show code snippets instead of referring to line numbers.**
 ⚠️ **Весь текст обратной связи — на русском языке!**
 
-After evaluating, write the evaluation to a file in the 'result' directory. The filename should include the student name and homework number (e.g., Amina_hw1.md).
+After evaluating, write the evaluation to a file in the 'result/<student_name>' directory. The filename should include the student name and homework number (e.g., result/Amina/Amina_hw1.md).
 
 Напиши отчёт в свободной форме, БЕЗ заголовков секций (никаких ##, ###). Просто текст, как будто пишешь студенту сообщение. Структура такая:
 
