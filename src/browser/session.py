@@ -140,13 +140,15 @@ def run_browsing_session(config):
                 if homework_urls:
                     logger.info("\nProcessing homework pages sequentially...")
                     process_homeworks_sequentially(
-                        page, homework_urls, config["my_github"]
+                        page,
+                        homework_urls,
+                        config["my_github"],
+                        auto_download=config.get("auto_download", False),
                     )
                     logger.info("Processed all homework pages")
 
                     if config.get("auto_download"):
-                        logger.info("Запуск автоматической загрузки файлов...")
-                        start_downloader_thread()
+                        logger.info("Файлы уже загружены в процессе сбора")
                 else:
                     logger.info("No homeworks with 'new' status found")
 

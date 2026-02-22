@@ -15,10 +15,12 @@ playwright install chromium
 hwchecker/
 ├── main.py                 # Главный скрипт - интерфейс для запуска всех процессов
 ├── requirements.txt        # Зависимости проекта
+├── results.json            # Результаты проверки (автогенерируется)
 ├── src/
 │   ├── config.py          # Настройки логирования и кодировки
 │   ├── constants.py       # Шаблоны промптов и HTML
 │   ├── utils.py          # Утилиты для обработки заданий
+│   ├── llm.py            # Интеграция с LLM (Z.AI)
 │   ├── clean.py          # Очистка директорий
 │   ├── downloader.py     # Загрузка файлов и GitHub репозиториев
 │   ├── generate_html.py  # Генерация HTML страниц с оценками
@@ -29,7 +31,9 @@ hwchecker/
 │       ├── extraction.py # Извлечение данных
 │       ├── processing.py # Обработка домашних заданий
 │       └── session.py    # Управление сессией браузера
-└── homeworks/            # Папка с условиями заданий (.md файлы)
+├── homeworks/            # Папка с условиями заданий (.md файлы)
+├── submissions/          # Папка с работами студентов
+└── result/               # Папка с результатами проверки
 ```
 
 ## Настройка
@@ -40,6 +44,7 @@ hwchecker/
    - `LMS_USERNAME` - Имя пользователя
    - `LMS_PASSWORD` - Пароль
    - `MY_GITHUB` - Ваш GitHub username (для фильтрации)
+   - `Z_AI_API_KEY` - API ключ Z.AI для проверки заданий
    - `HEADLESS=false` - Запуск браузера в видимом режиме
    - `AUTO_DOWNLOAD=false` - Автоматическая загрузка файлов
 
@@ -79,10 +84,8 @@ python main.py download --json submissions.json --submissions-dir submissions
 3. Дождаться сбора всех сдач (браузер закроется автоматически)
 4. Запустить загрузку: `python main.py download`
 5. Запустить обработку заданий: `python main.py process`
-6. Результаты будут в папке `prompts`
-7. Использовать ИИ для оценки каждого промпта
-8. Результаты сохранятся в папку `result`
-9. Сгенерировать HTML: `python -m src.generate_html`
+6. Результаты сохранятся в файл `results.json`
+7. Сгенерировать HTML: `python -m src.generate_html`
 
 ## Очистка
 

@@ -1,4 +1,5 @@
 GENERAL_PROMPT = """# Homework Evaluation - Assignment {number}
+# Student: {student_name}
 
 ## Assignment Requirements
 {assignment_text}

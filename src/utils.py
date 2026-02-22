@@ -1,3 +1,4 @@
+import json
 import os
 import re
 from pathlib import Path
@@ -7,11 +8,19 @@ from src.constants import GENERAL_PROMPT
 def get_prompt_template():
     """
     Возвращает шаблон промпта для оценки домашних заданий.
-
-    Returns:
-        str: Шаблон промпта для оценки
     """
     return GENERAL_PROMPT
+
+
+def get_custom_rules():
+    """
+    Возвращает пользовательские правила для оценки кода.
+    """
+    return """- Check if classes have all required attributes
+- Verify methods have correct signatures
+- Ensure proper class inheritance is used
+- Check if required number of objects are created
+- Verify method outputs match expected format"""
 
 
 def get_custom_rules():
@@ -115,7 +124,7 @@ def read_student_code(file_path):
     return file_path.read_text(encoding="utf-8")
 
 
-def generate_prompt(assignment_number, assignment_text, student_files):
+def generate_prompt(assignment_number, assignment_text, student_files, student_name):
     """
     Генерирует промпт для оценки работы студента.
 
@@ -123,6 +132,7 @@ def generate_prompt(assignment_number, assignment_text, student_files):
         assignment_number: Номер задания
         assignment_text: Текст задания
         student_files: Список файлов с кодом студента
+        student_name: Имя студента
 
     Returns:
         str: Сгенерированный промпт
@@ -136,6 +146,7 @@ def generate_prompt(assignment_number, assignment_text, student_files):
 
     prompt = get_prompt_template().format(
         number=assignment_number,
+        student_name=student_name,
         assignment_text=assignment_text,
         student_code=student_code,
         custom_rules=get_custom_rules(),
@@ -144,34 +155,46 @@ def generate_prompt(assignment_number, assignment_text, student_files):
     return prompt
 
 
-def save_prompt(assignment_number, student_name, prompt, prompts_dir="prompts"):
+def save_result(student_name, assignment_number, content, results_file="results.json"):
     """
-    Сохраняет промпт в файл.
+    Сохраняет результат в JSON файл.
 
     Args:
-        assignment_number: Номер задания
         student_name: Имя студента
-        prompt: Текст промпта
-        prompts_dir: Директория для сохранения промптов
+        assignment_number: Номер задания
+        content: Текст результата
+        results_file: Путь к JSON файлу с результатами
     """
-    prompts_path = Path(prompts_dir) / student_name
-    prompts_path.mkdir(parents=True, exist_ok=True)
+    results_path = Path(results_file)
+    if results_path.exists():
+        with open(results_path, "r", encoding="utf-8") as f:
+            results = json.load(f)
+    else:
+        results = {}
 
-    output_file = prompts_path / f"{assignment_number}.md"
-    output_file.write_text(prompt, encoding="utf-8")
-    print(f"Prompt saved to: {output_file}")
+    if student_name not in results:
+        results[student_name] = {}
+
+    results[student_name][f"hw{assignment_number}"] = content
+
+    with open(results_path, "w", encoding="utf-8") as f:
+        json.dump(results, f, ensure_ascii=False, indent=2)
+
+    print(f"Result saved: {student_name} - Homework {assignment_number}")
 
 
-def process_assignment(assignment_number):
+def process_assignment(assignment_number, evaluator=None):
     """
-    Обрабатывает задание: находит файлы студентов, генерирует промпты.
+    Обрабатывает задание: находит файлы студентов, отправляет в LLM и сохраняет результаты.
 
     Args:
         assignment_number: Номер задания
-
-    Returns:
-        bool: True если обработка успешна, False в противном случае
+        evaluator: Функция для оценки (принимает промпт, возвращает результат)
     """
+    if evaluator is None:
+        from src.llm import evaluate_homework
+        evaluator = evaluate_homework
+
     print(f"\nProcessing Assignment {assignment_number}...")
 
     assignment_text = read_assignment_text(assignment_number)
@@ -196,8 +219,13 @@ def process_assignment(assignment_number):
         for file_path in student_files:
             print(f"  - {file_path.name}")
 
-        prompt = generate_prompt(assignment_number, assignment_text, student_files)
-        save_prompt(assignment_number, student_name, prompt)
+        prompt = generate_prompt(
+            assignment_number, assignment_text, student_files, student_name
+        )
+
+        print(f"Sending to LLM for {student_name}...")
+        result = evaluator(prompt)
+        save_result(student_name, assignment_number, result)
 
     return True
 

@@ -40,7 +40,8 @@ def run_downloader(json_path="submissions.json", submissions_dir="submissions"):
 
 def process_assignments():
     """
-    Обрабатывает задания: находит файлы студентов, генерирует промпты.
+    Обрабатывает все доступные задания: находит файлы студентов,
+    отправляет в LLM и сохраняет результаты в results.json.
     """
     print("\nОбработка заданий...")
 
@@ -51,23 +52,8 @@ def process_assignments():
 
     print(f"Доступные задания: {', '.join(map(str, assignments))}")
 
-    while True:
-        print("\nВведите номер задания для обработки (или 'q' для выхода):")
-        user_input = input("> ").strip().lower()
-
-        if user_input == "q":
-            print("Выход...")
-            break
-
-        try:
-            assignment_number = int(user_input)
-            if assignment_number not in assignments:
-                print(f"Задание {assignment_number} не найдено")
-                continue
-
-            process_assignment(assignment_number)
-        except ValueError:
-            print("Пожалуйста, введите корректный номер")
+    for assignment_number in assignments:
+        process_assignment(assignment_number)
 
 
 def run_parallel(json_path="submissions.json", submissions_dir="submissions"):
@@ -158,7 +144,7 @@ def interactive_menu():
         print("\nВыберите действие:")
         print("1. Запустить браузер (сбор сдач студентов)")
         print("2. Загрузить сдачи (файлы и GitHub репозитории)")
-        print("3. Обработать задания (генерация промптов)")
+        print("3. Обработать задания (отправка в LLM → results.json)")
         print("4. Полный цикл (браузер + загрузка)")
         print("q. Выйти")
 

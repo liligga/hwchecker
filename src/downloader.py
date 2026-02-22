@@ -40,6 +40,11 @@ async def download_file(
         dest_path.parent.mkdir(parents=True, exist_ok=True)
 
         async with session.get(url) as response:
+            if response.status == 403:
+                logger.error(
+                    f"Ошибка доступа (403) - возможно, ссылка истекла. URL: {url[:80]}..."
+                )
+                return False
             if response.status != 200:
                 logger.error(f"Ошибка скачивания {url}: статус {response.status}")
                 return False
@@ -205,6 +210,12 @@ async def clone_github_repo(
 
         dest_path.parent.mkdir(parents=True, exist_ok=True)
 
+        if dest_path.exists():
+            import shutil
+
+            shutil.rmtree(dest_path)
+            logger.info(f"Удалена существующая директория: {dest_path}")
+
         cmd = [
             "git",
             "clone",
@@ -265,6 +276,8 @@ async def process_submission(
     submission_url = submission.get("submission_url")
 
     if not student_name or not submission_type or not submission_url:
+        if submission.get("_complete"):
+            return False
         logger.warning(f"Пропущена неполная сдача: {submission}")
         return False
 

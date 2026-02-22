@@ -134,6 +134,8 @@ def process_homeworks_sequentially(
     extract_name_func=None,
     extract_submission_func=None,
     output_file="submissions.json",
+    submissions_dir="submissions",
+    auto_download=False,
 ):
     """
     Обрабатывает домашние задания последовательно и извлекает данные о сдаче.
@@ -147,6 +149,8 @@ def process_homeworks_sequentially(
         extract_name_func: Функция для извлечения имени студента
         extract_submission_func: Функция для извлечения сдачи
         output_file: Имя файла для сохранения результатов
+        submissions_dir: Директория для сохранения файлов
+        auto_download: Если True, сразу скачивает файлы (для избежания истечения ссылок)
 
     Returns:
         list: Список словарей с данными о сдачах домашних заданий
@@ -165,6 +169,7 @@ def process_homeworks_sequentially(
         output_path.unlink()
 
     submissions = []
+    submissions_dir_path = Path(submissions_dir)
 
     for url in homework_urls:
         page.goto(url)
@@ -190,6 +195,30 @@ def process_homeworks_sequentially(
 
         submissions.append(result)
         append_to_json_file(output_file, result)
+
+        if (
+            auto_download
+            and submission["type"] == "file"
+            and submission["url"]
+            and student_name
+        ):
+            import asyncio
+            from src.downloader import download_file, extract_filename_from_url
+
+            filename = extract_filename_from_url(submission["url"])
+            student_dir = submissions_dir_path / student_name
+            student_dir.mkdir(parents=True, exist_ok=True)
+            dest_path = student_dir / filename
+            logger.info(f"Скачивание файла: {filename} для {student_name}")
+
+            async def _download():
+                return await download_file(submission["url"], dest_path)
+
+            success = asyncio.run(_download())
+            if success:
+                logger.info(f"Файл скачан: {dest_path}")
+            else:
+                logger.error(f"Не удалось скачать файл: {submission['url'][:60]}...")
 
         logger.info(
             f"Студент: {student_name}, Тип: {submission['type']} - {submission['url']}"
