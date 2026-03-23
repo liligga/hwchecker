@@ -79,13 +79,25 @@ python main.py download --json submissions.json --submissions-dir submissions
 
 ## Порядок работы
 
-1. Сохранить текст условия домашнего задания в `.md` файл в папке `homeworks` по номеру задания (например, `1.md`)
+### Вариант 1: Генерация промптов (без LLM)
+
+1. Сохранить текст условия домашнего задания в `.md` файл в папке `homeworks` (например, `1.md`)
 2. Запустить браузер для сбора сдач: `python main.py browser`
-3. Дождаться сбора всех сдач (браузер закроется автоматически)
-4. Запустить загрузку: `python main.py download`
-5. Запустить обработку заданий: `python main.py process`
+3. Запустить загрузку: `python main.py download`
+4. Запустить генерацию промптов: `python main.py` → выбрать 3
+5. Промпты сохранятся в папку `prompts/<student_name>/`
+
+### Вариант 2: Проверка через LLM
+
+1-4.同上
+5. Запустить проверку через LLM: `python main.py` → выбрать 5
 6. Результаты сохранятся в файл `results.json`
-7. Сгенерировать HTML: `python -m src.generate_html`
+
+### Генерация HTML
+
+```bash
+python -m src.generate_html
+```
 
 ## Очистка
 
