@@ -1,145 +1,114 @@
-import os
-import re
-from pathlib import Path
 import json
-from src.constants import HTML_PAGE_TOP, HTML_PAGE_BOTTOM, HTML_PAGE_MIDDLE
+from pathlib import Path
+from constants import HTML_PAGE_TOP, HTML_PAGE_BOTTOM, HTML_PAGE_MIDDLE
 
 
-def parse_filename(filename):
+def read_file(path):
     """
-    Извлекает имя студента и номер задания из имени файла.
+    Reads a file and returns its content, or None if not found.
 
     Args:
-        filename: Имя файла
+        path: Path-like or string to the file
 
     Returns:
-        tuple: (имя_студента, номер_задания) или (None, None)
-    """
-    patterns = [
-        r"^(.+?)_hw_(\d+)\.(md|txt)$",
-        r"^(.+?)_hw(\d+)\.(md|txt)$",
-        r"^(.+?)_(\d+)\.(md|txt)$",
-        r"^(.+?)hw(\d+)\.(md|txt)$",
-        r"^(\d+)_(.+?)\.(md|txt)$",
-    ]
-
-    for pattern in patterns:
-        match = re.match(pattern, filename)
-        if match:
-            if pattern.startswith("^hw_") or pattern.startswith("^homework"):
-                hw_num = int(match.group(1))
-                student_name = match.group(2)
-            else:
-                student_name = match.group(1)
-                hw_num = int(match.group(2))
-            return student_name, hw_num
-
-    return None, None
-
-
-def read_evaluation(file_path):
-    """
-    Читает содержимое оценки из файла.
-
-    Args:
-        file_path: Путь к файлу
-
-    Returns:
-        str or None: Содержимое файла или None при ошибке
+        str or None: File content or None on failure
     """
     try:
-        return file_path.read_text(encoding="utf-8")
-    except:
+        return Path(path).read_text(encoding="utf-8")
+    except Exception:
         return None
 
 
-def scan_result_directory(result_dir="result"):
+def load_evaluations_from_mapping(
+    mapping_file="evaluation_mapping.json",
+):
     """
-    Сканирует директорию result и строит структуру данных оценок.
+    Loads evaluation data using the mapping file produced during prompt generation.
+
+    For each entry the mapping file records:
+      - assignment_file:   path to the homework requirements (homeworks/N.md)
+      - submission_files:  list of paths to the student's submitted code
+      - result_file:       path to the LLM evaluation result
 
     Args:
-        result_dir: Директория с результатами
+        mapping_file: Path to evaluation_mapping.json
 
     Returns:
-        dict: Структура данных оценок по студентам и заданиям
+        dict: Nested dict  evaluations[student_name][hw_num(int)] = {
+                  "assignment": str,
+                  "submission": str,
+                  "content":    str,
+              }
     """
-    result_path = Path(result_dir)
-
-    if not result_path.exists():
-        print(f"Result directory '{result_dir}' not found.")
+    mapping_path = Path(mapping_file)
+    if not mapping_path.exists():
+        print(f"Mapping file '{mapping_file}' not found.")
+        print("Run prompt generation first to create the mapping file.")
         return {}
+
+    with open(mapping_path, "r", encoding="utf-8") as f:
+        mapping = json.load(f)
 
     evaluations = {}
 
-    for student_dir in result_path.iterdir():
-        if not student_dir.is_dir():
-            continue
+    for student_name, homeworks in mapping.items():
+        for hw_key, paths in homeworks.items():
+            hw_num = int(hw_key)
 
-        for file_path in student_dir.glob("*.*"):
-            student_name, hw_num = parse_filename(file_path.name)
+            assignment_text = read_file(paths.get("assignment_file", "")) or ""
 
-            if student_name and hw_num:
-                content = read_evaluation(file_path)
+            submission_parts = []
+            for sub_path in paths.get("submission_files", []):
+                code = read_file(sub_path)
+                if code:
+                    filename = Path(sub_path).name
+                    submission_parts.append(f"# File: {filename}\n\n{code}")
+            submission_code = ("\n" + "-" * 80 + "\n").join(submission_parts)
 
-                if content:
-                    if student_name not in evaluations:
-                        evaluations[student_name] = {}
+            result_content = read_file(paths.get("result_file", "")) or ""
 
-                    evaluations[student_name][hw_num] = {
-                        "file": str(file_path),
-                        "content": content,
-                    }
+            if not result_content:
+                # Skip entries that have no evaluation yet
+                continue
+
+            if student_name not in evaluations:
+                evaluations[student_name] = {}
+
+            evaluations[student_name][hw_num] = {
+                "assignment": assignment_text,
+                "submission": submission_code,
+                "content": result_content,
+            }
 
     return evaluations
 
 
 def generate_html(evaluations, output_file="evaluations.html"):
     """
-    Генерирует HTML файл с оценками студентов.
+    Generates an HTML file with student evaluations.
 
     Args:
-        evaluations: Словарь с данными оценок
-        output_file: Имя выходного HTML файла
+        evaluations: Dict produced by load_evaluations_from_mapping()
+        output_file: Output HTML filename
     """
-
-    students_list = sorted(evaluations.keys())
     evaluations_json = json.dumps(evaluations, ensure_ascii=False, indent=2)
-
-    html_content = HTML_PAGE_TOP
-    for student in students_list:
-        hw_count = len(evaluations[student])
-        html_content += f"""
-                <div class="student-card" onclick="showStudentDetail('{student}')">
-                    <div class="student-name">{student}</div>
-                    <div class="homework-count">{hw_count} homework(s)</div>
-                </div>
-        """
-    html_content += HTML_PAGE_MIDDLE + evaluations_json + HTML_PAGE_BOTTOM
+    html_content = HTML_PAGE_TOP + HTML_PAGE_MIDDLE + evaluations_json + HTML_PAGE_BOTTOM
 
     with open(output_file, "w", encoding="utf-8") as f:
         f.write(html_content)
 
     print(f"HTML file generated: {output_file}")
-    print(f"Total students: {len(students_list)}")
+    print(f"Total students: {len(evaluations)}")
 
 
 def main():
     """
-    Основная функция для генерации HTML из результатов оценки.
-
-    Сканирует директорию result и создаёт HTML файл с
-    интерактивным отображением оценок.
+    Main function: loads evaluations from the mapping file and generates the HTML report.
     """
-    result_dir = "result"
-
-    evaluations = scan_result_directory(result_dir)
+    evaluations = load_evaluations_from_mapping()
 
     if not evaluations:
-        print(f"No evaluation data found in '{result_dir}' directory.")
-        print("Make sure evaluation files exist with naming format:")
-        print("  - student_name_hw_number.md")
-        print("  - student_name_homework_number.txt")
-        print("  - homework_number_student_name.md")
+        print("No evaluation data found.")
         return
 
     generate_html(evaluations)

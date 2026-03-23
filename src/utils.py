@@ -2,25 +2,98 @@ import json
 import os
 import re
 from pathlib import Path
-from src.constants import GENERAL_PROMPT
+from src.constants import GENERAL_PROMPT, COMBINED_PROMPT_HEADER, GENERAL_PROMPT_2
+
+
+def transliterate_name(name: str) -> str:
+    """
+    Транслитерирует кириллические символы в латиницу и заменяет пробелы на underscore.
+
+    Args:
+        name: Оригинальное имя студента
+
+    Returns:
+        str: Безопасное имя для использования в качестве папки
+    """
+    mapping = {
+        "а": "a",
+        "б": "b",
+        "в": "v",
+        "г": "g",
+        "д": "d",
+        "е": "e",
+        "ё": "yo",
+        "ж": "zh",
+        "з": "z",
+        "и": "i",
+        "й": "y",
+        "к": "k",
+        "л": "l",
+        "м": "m",
+        "н": "n",
+        "о": "o",
+        "п": "p",
+        "р": "r",
+        "с": "s",
+        "т": "t",
+        "у": "u",
+        "ф": "f",
+        "х": "h",
+        "ц": "ts",
+        "ч": "ch",
+        "ш": "sh",
+        "щ": "shch",
+        "ъ": "",
+        "ы": "y",
+        "ь": "",
+        "э": "e",
+        "ю": "yu",
+        "я": "ya",
+        "А": "A",
+        "Б": "B",
+        "В": "V",
+        "Г": "G",
+        "Д": "D",
+        "Е": "E",
+        "Ё": "Yo",
+        "Ж": "Zh",
+        "З": "Z",
+        "И": "I",
+        "Й": "Y",
+        "К": "K",
+        "Л": "L",
+        "М": "M",
+        "Н": "N",
+        "О": "O",
+        "П": "P",
+        "Р": "R",
+        "С": "S",
+        "Т": "T",
+        "У": "U",
+        "Ф": "F",
+        "Х": "H",
+        "Ц": "Ts",
+        "Ч": "Ch",
+        "Ш": "Sh",
+        "Щ": "Shch",
+        "Ъ": "",
+        "Ы": "Y",
+        "Ь": "",
+        "Э": "E",
+        "Ю": "Yu",
+        "Я": "Ya",
+    }
+
+    transliterated = "".join(mapping.get(c, c) for c in name)
+    clean_name = re.sub(r"\s+", "_", transliterated)
+    return clean_name
 
 
 def get_prompt_template():
     """
     Возвращает шаблон промпта для оценки домашних заданий.
     """
-    return GENERAL_PROMPT
-
-
-def get_custom_rules():
-    """
-    Возвращает пользовательские правила для оценки кода.
-    """
-    return """- Check if classes have all required attributes
-- Verify methods have correct signatures
-- Ensure proper class inheritance is used
-- Check if required number of objects are created
-- Verify method outputs match expected format"""
+    return GENERAL_PROMPT_2
 
 
 def get_custom_rules():
@@ -77,15 +150,20 @@ def find_student_work_files(
     if not submissions_path.exists():
         return []
 
+    # Более гибкие паттерны для поиска работ
     patterns = [
-        rf"hw_{assignment_number}\.py$",
-        rf"homework{assignment_number}\.py$",
-        rf"homework_{assignment_number}\.py$",
-        rf"hw{assignment_number}\.py$",
+        # Форматы: hw_1.py, homework_1.py, dz_1.py, hm_1.py, lesson_1.py
+        rf"(?:hw|homework|dz|hm|dzlesson|zadanie|home_work)[-_\s.]*{assignment_number}(?:[-_\s.]+.*)?\.py$",
+        # Форматы без разделителя: hw1.py, homework1.py, dz1.py
+        rf"(?:hw|homework|dz|hm|dzlesson|zadanie|home_work){assignment_number}(?:[-_\s.]+.*)?\.py$",
     ]
 
+    exclude_dirs = {".git", ".idea", "__pycache__", "Lessons", "lessons"}
+
     matching_files = []
-    for file_path in submissions_path.glob("*.py"):
+    for file_path in submissions_path.rglob("*.py"):
+        if any(part in exclude_dirs for part in file_path.parts):
+            continue
         for pattern in patterns:
             if re.match(pattern, file_path.name):
                 matching_files.append(file_path)
@@ -155,6 +233,64 @@ def generate_prompt(assignment_number, assignment_text, student_files, student_n
     return prompt
 
 
+def save_prompt(assignment_number, student_name, prompt, prompts_dir="prompts"):
+    """
+    Сохраняет промпт в файл.
+
+    Args:
+        assignment_number: Номер задания
+        student_name: Имя студента
+        prompt: Текст промпта
+        prompts_dir: Директория для сохранения промптов
+    """
+    prompts_path = Path(prompts_dir) / student_name
+    prompts_path.mkdir(parents=True, exist_ok=True)
+
+    output_file = prompts_path / f"{assignment_number}.md"
+    output_file.write_text(prompt, encoding="utf-8")
+    print(f"Prompt saved to: {output_file}")
+
+
+def update_evaluation_mapping(
+    student_name,
+    assignment_number,
+    assignment_file,
+    submission_files,
+    mapping_file="evaluation_mapping.json",
+):
+    """
+    Updates the evaluation mapping JSON with file locations for a student's homework.
+    Called during prompt generation so the mapping stays in sync with generated prompts.
+
+    Args:
+        student_name: Folder name of the student (e.g. 'Abdiganiev_Tugolbay')
+        assignment_number: Homework number (int)
+        assignment_file: Relative path to the assignment text file
+        submission_files: List of relative paths to the student's submission files
+        mapping_file: Path to the mapping JSON file
+    """
+    mapping_path = Path(mapping_file)
+    if mapping_path.exists():
+        with open(mapping_path, "r", encoding="utf-8") as f:
+            mapping = json.load(f)
+    else:
+        mapping = {}
+
+    if student_name not in mapping:
+        mapping[student_name] = {}
+
+    result_file = f"result/{student_name}/{student_name}_hw{assignment_number}.md"
+
+    mapping[student_name][str(assignment_number)] = {
+        "assignment_file": assignment_file,
+        "submission_files": [str(p) for p in submission_files],
+        "result_file": result_file,
+    }
+
+    with open(mapping_path, "w", encoding="utf-8") as f:
+        json.dump(mapping, f, ensure_ascii=False, indent=2)
+
+
 def save_result(student_name, assignment_number, content, results_file="results.json"):
     """
     Сохраняет результат в JSON файл.
@@ -193,6 +329,7 @@ def process_assignment(assignment_number, evaluator=None):
     """
     if evaluator is None:
         from src.llm import evaluate_homework
+
         evaluator = evaluate_homework
 
     print(f"\nProcessing Assignment {assignment_number}...")
@@ -230,6 +367,56 @@ def process_assignment(assignment_number, evaluator=None):
     return True
 
 
+def generate_prompts(assignment_number):
+    """
+    Генерирует промпты для всех студентов без вызова LLM.
+
+    Args:
+        assignment_number: Номер задания
+
+    Returns:
+        int: Количество созданных промптов
+    """
+    print(f"\nGenerating prompts for Assignment {assignment_number}...")
+
+    assignment_text = read_assignment_text(assignment_number)
+    if assignment_text is None:
+        print(f"Assignment text not found: homeworks/{assignment_number}.md")
+        return 0
+
+    students = get_students_with_work()
+    if not students:
+        print("No student work directories found in submissions/")
+        return 0
+
+    prompts_created = 0
+    for student_name in students:
+        student_files = find_student_work_files(assignment_number, student_name)
+        if not student_files:
+            print(
+                f"No work files found for {student_name} assignment {assignment_number}"
+            )
+            continue
+
+        print(f"Found {len(student_files)} file(s) for {student_name}:")
+        for file_path in student_files:
+            print(f"  - {file_path.name}")
+
+        prompt = generate_prompt(
+            assignment_number, assignment_text, student_files, student_name
+        )
+        save_prompt(assignment_number, student_name, prompt)
+        update_evaluation_mapping(
+            student_name=student_name,
+            assignment_number=assignment_number,
+            assignment_file=f"homeworks/{assignment_number}.md",
+            submission_files=student_files,
+        )
+        prompts_created += 1
+
+    return prompts_created
+
+
 def get_available_assignments(homeworks_dir="homeworks"):
     """
     Возвращает список доступных заданий.
@@ -251,3 +438,89 @@ def get_available_assignments(homeworks_dir="homeworks"):
             assignments.append(int(match.group(1)))
 
     return sorted(assignments)
+
+
+def generate_combined_prompt(student_name, assignments_data):
+    """
+    Генерирует единый промпт со всеми домашними заданиями студента.
+
+    Args:
+        student_name: Имя студента
+        assignments_data: Список кортежей (assignment_number, assignment_text, student_files)
+
+    Returns:
+        str: Сгенерированный промпт или None если нет данных
+    """
+    if not assignments_data:
+        return None
+
+    assignment_numbers = [str(num) for num, _, _ in assignments_data]
+    combined = COMBINED_PROMPT_HEADER.format(
+        student_name=student_name,
+        assignments=", ".join(assignment_numbers),
+    )
+
+    for assignment_number, assignment_text, student_files in assignments_data:
+        section_divider = "=" * 80
+        combined += f"{section_divider}\n"
+        combined += f"# ASSIGNMENT {assignment_number}\n"
+        combined += f"{section_divider}\n\n"
+
+        individual_prompt = generate_prompt(
+            assignment_number, assignment_text, student_files, student_name
+        )
+        combined += individual_prompt
+        combined += f"\n{section_divider}\n"
+        combined += f"# ASSIGNMENT {assignment_number} — END\n"
+        combined += f"{section_divider}\n\n"
+
+    return combined
+
+
+def generate_student_combined_prompts(
+    student_name,
+    submissions_dir="submissions",
+    homeworks_dir="homeworks",
+    prompts_dir="prompts",
+):
+    """
+    Генерирует единый файл all.md со всеми заданиями студента.
+
+    Args:
+        student_name: Имя студента
+        submissions_dir: Директория с работами студентов
+        homeworks_dir: Директория с условиями заданий
+        prompts_dir: Директория для сохранения промптов
+
+    Returns:
+        bool: True если файл создан, False если нет данных
+    """
+    assignments = get_available_assignments(homeworks_dir)
+    assignments_data = []
+
+    for assignment_number in assignments:
+        assignment_text = read_assignment_text(assignment_number, homeworks_dir)
+        if assignment_text is None:
+            continue
+
+        student_files = find_student_work_files(
+            assignment_number, student_name, submissions_dir
+        )
+        if not student_files:
+            continue
+
+        assignments_data.append((assignment_number, assignment_text, student_files))
+
+    if not assignments_data:
+        return False
+
+    combined_prompt = generate_combined_prompt(student_name, assignments_data)
+
+    prompts_path = Path(prompts_dir) / student_name
+    prompts_path.mkdir(parents=True, exist_ok=True)
+
+    output_file = prompts_path / "all.md"
+    output_file.write_text(combined_prompt, encoding="utf-8")
+    print(f"Combined prompt saved to: {output_file}")
+
+    return True
