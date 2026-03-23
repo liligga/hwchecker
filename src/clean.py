@@ -1,5 +1,15 @@
 from pathlib import Path
 import shutil
+import stat
+import os
+
+
+def handle_remove_readonly(func, path, exc):
+    """
+    Обрабатывает ошибки при удалении файлов с доступом только для чтения (Windows).
+    """
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
 
 
 def clean_files():
@@ -15,7 +25,10 @@ def clean_files():
         if current_dir.exists():
             for subdir in current_dir.iterdir():
                 if subdir.is_dir():
-                    shutil.rmtree(subdir)
+                    try:
+                        shutil.rmtree(subdir, onerror=handle_remove_readonly)
+                    except Exception as e:
+                        print(f"Warning: Could not delete {subdir}: {e}")
             print(f"Directory {the_dir} is cleaned")
         else:
             current_dir.mkdir()
