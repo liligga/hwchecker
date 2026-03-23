@@ -16,9 +16,11 @@ from .constants import (
     SELECTOR_HOMEWORK_CARD,
     SELECTOR_STATUS_NEW,
     HOMEWORK_WAIT_SECONDS,
+    NETWORKIDLE_TIMEOUT_MS,
 )
 from .navigation import wait_for_sidebar
 from .extraction import extract_student_name, extract_student_submission
+from src.utils import transliterate_name
 from src.config import get_logger
 
 logger = get_logger(__name__)
@@ -85,7 +87,10 @@ def collect_homework_urls(
 
     for student_url in student_urls:
         page.goto(student_url)
-        page.wait_for_load_state("networkidle")
+        try:
+            page.wait_for_load_state("networkidle", timeout=NETWORKIDLE_TIMEOUT_MS)
+        except Exception as e:
+            logger.error(f"Timeout waiting for networkidle on {student_url}: {e}")
 
         success, error = wait_sidebar_func(page)
         if not success:
@@ -99,7 +104,12 @@ def collect_homework_urls(
 
         for card in homework_cards:
             card.click()
-            page.wait_for_load_state("networkidle")
+            try:
+                page.wait_for_load_state("networkidle", timeout=NETWORKIDLE_TIMEOUT_MS)
+            except Exception as e:
+                logger.error(
+                    f"Timeout waiting for networkidle after clicking homework: {e}"
+                )
 
             success, error = wait_sidebar_func(page)
             if not success:
@@ -113,7 +123,12 @@ def collect_homework_urls(
             logger.info(f"Collected homework URL: {homework_url}")
 
             page.goto(student_url)
-            page.wait_for_load_state("networkidle")
+            try:
+                page.wait_for_load_state("networkidle", timeout=NETWORKIDLE_TIMEOUT_MS)
+            except Exception as e:
+                logger.error(
+                    f"Timeout waiting for networkidle after returning to student page: {e}"
+                )
 
             success, error = wait_sidebar_func(page)
             if not success:
@@ -173,7 +188,10 @@ def process_homeworks_sequentially(
 
     for url in homework_urls:
         page.goto(url)
-        page.wait_for_load_state("networkidle")
+        try:
+            page.wait_for_load_state("networkidle", timeout=NETWORKIDLE_TIMEOUT_MS)
+        except Exception as e:
+            logger.error(f"Timeout waiting for networkidle on {url}: {e}")
 
         success, error = wait_sidebar_func(page)
         if not success:
@@ -184,11 +202,13 @@ def process_homeworks_sequentially(
         logger.info(f"Посещено: {url}")
 
         student_name = extract_name_func(page)
+        student_folder_name = transliterate_name(student_name) if student_name else None
         submission = extract_submission_func(page, my_github)
 
         result = {
             "homework_url": url,
             "student_name": student_name,
+            "student_folder_name": student_folder_name,
             "submission_type": submission["type"],
             "submission_url": submission["url"],
         }
@@ -206,10 +226,10 @@ def process_homeworks_sequentially(
             from src.downloader import download_file, extract_filename_from_url
 
             filename = extract_filename_from_url(submission["url"])
-            student_dir = submissions_dir_path / student_name
+            student_dir = submissions_dir_path / student_folder_name
             student_dir.mkdir(parents=True, exist_ok=True)
             dest_path = student_dir / filename
-            logger.info(f"Скачивание файла: {filename} для {student_name}")
+            logger.info(f"Скачивание файла: {filename} для {student_name} (папка: {student_folder_name})")
 
             async def _download():
                 return await download_file(submission["url"], dest_path)

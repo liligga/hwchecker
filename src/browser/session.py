@@ -14,6 +14,7 @@ from .constants import (
     PAGE_LOAD_TIMEOUT_MS,
     INITIAL_DELAY_SECONDS,
     SIDEBAR_WAIT_TIMEOUT_MS,
+    NETWORKIDLE_TIMEOUT_MS,
     STUDENTS_URL,
     SELECTOR_USERNAME,
 )
@@ -80,7 +81,10 @@ def run_browsing_session(config):
             browser.close()
             return
 
-        page.wait_for_load_state("networkidle")
+        try:
+            page.wait_for_load_state("networkidle", timeout=NETWORKIDLE_TIMEOUT_MS)
+        except Exception as e:
+            logger.error(f"Timeout waiting for networkidle: {e}")
         logger.info("Page loaded")
 
         time.sleep(INITIAL_DELAY_SECONDS)
@@ -92,7 +96,10 @@ def run_browsing_session(config):
                 browser.close()
                 return
 
-            page.wait_for_load_state("networkidle")
+            try:
+                page.wait_for_load_state("networkidle", timeout=NETWORKIDLE_TIMEOUT_MS)
+            except Exception as e:
+                logger.error(f"Timeout waiting for networkidle after login: {e}")
 
             success, error = wait_for_login_success(page)
             if not success:
@@ -112,7 +119,10 @@ def run_browsing_session(config):
                 browser.close()
                 return
 
-            page.wait_for_load_state("networkidle")
+            try:
+                page.wait_for_load_state("networkidle", timeout=NETWORKIDLE_TIMEOUT_MS)
+            except Exception as e:
+                logger.error(f"Timeout waiting for networkidle on students page: {e}")
 
             success, error = wait_for_sidebar(page)
             if not success:
@@ -173,6 +183,8 @@ def main(config=None, env_loader=None):
     if config is None:
         config = load_config(env_loader)
 
+    logger.info(f"config: {config}")
+    print(f"config: {config}")
     is_valid, error = validate_config(config)
     if not is_valid:
         logger.error(f"Error: {error}")

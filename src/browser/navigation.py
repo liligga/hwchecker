@@ -12,6 +12,7 @@ import time
 from .constants import (
     PAGE_LOAD_TIMEOUT_MS,
     SIDEBAR_WAIT_TIMEOUT_MS,
+    NETWORKIDLE_TIMEOUT_MS,
     STUDENTS_URL,
     SELECTOR_USERNAME,
     SELECTOR_PASSWORD,
@@ -137,7 +138,7 @@ def navigate_to_student_page(page, student):
     """
     try:
         student.click()
-        page.wait_for_load_state("networkidle")
+        page.wait_for_load_state("networkidle", timeout=NETWORKIDLE_TIMEOUT_MS)
         return page.url, None
     except Exception as e:
         return None, str(e)
@@ -170,6 +171,9 @@ def get_student_urls(page, students, navigate_student_func=None):
             logger.error(f"Failed to navigate to student: {error}")
 
         page.goto(students_page_url)
-        page.wait_for_load_state("networkidle")
+        try:
+            page.wait_for_load_state("networkidle", timeout=NETWORKIDLE_TIMEOUT_MS)
+        except Exception as e:
+            logger.error(f"Timeout waiting for networkidle on students page: {e}")
 
     return student_urls

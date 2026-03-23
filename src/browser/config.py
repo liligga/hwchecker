@@ -45,6 +45,7 @@ def validate_config(config):
     Returns:
         tuple: (is_valid: bool, error_message: str)
     """
+    logger.info(f"config: {config}")
     if not config.get("lms_url"):
         return False, "LMS_URL not found in .env file"
     return True, None
