@@ -7,11 +7,12 @@ venv/
 # ai tooling
 .serena/
 .claude/
+.ruff_cache/
 
 # project specific
-prompts/
+# prompts/
 result/
-submissions/
+# submissions/
 work/
 evaluations.html
 submissions.json
