@@ -89,6 +89,67 @@ def transliterate_name(name: str) -> str:
     return clean_name
 
 
+def get_submission_type_for_hw(student_folder_name, hw_number, submissions_file="submissions.json"):
+    """
+    Ищет тип сдачи (github/file/None) для конкретного студента и номера ДЗ.
+
+    Args:
+        student_folder_name: Имя папки студента (e.g. 'Ivanov_Ivan')
+        hw_number: Номер домашнего задания
+        submissions_file: Путь к submissions.json
+
+    Returns:
+        str or None: 'github', 'file' или None если запись не найдена
+    """
+    try:
+        with open(submissions_file, "r", encoding="utf-8") as f:
+            submissions = json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return None
+    for entry in submissions:
+        if isinstance(entry, dict) and "_complete" not in entry:
+            if (entry.get("student_folder_name") == student_folder_name and
+                    entry.get("hw_number") == hw_number):
+                return entry.get("submission_type")
+    return None
+
+
+def is_no_github(student_name, assignment_number, mapping_file="evaluation_mapping.json"):
+    """
+    Проверяет флаг no_github для студента и номера ДЗ в evaluation_mapping.json.
+
+    Args:
+        student_name: Имя папки студента
+        assignment_number: Номер задания
+        mapping_file: Путь к mapping файлу
+
+    Returns:
+        bool: True если помечено как 'без гитхаба'
+    """
+    try:
+        with open(mapping_file, "r", encoding="utf-8") as f:
+            mapping = json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return False
+    return mapping.get(student_name, {}).get(str(assignment_number), {}).get("no_github", False)
+
+
+def save_result_md(student_name, assignment_number, content, results_dir="result"):
+    """
+    Сохраняет результат оценки в отдельный .md файл.
+
+    Args:
+        student_name: Имя папки студента
+        assignment_number: Номер задания
+        content: Текст результата
+        results_dir: Директория для сохранения результатов
+    """
+    result_path = Path(results_dir) / student_name
+    result_path.mkdir(parents=True, exist_ok=True)
+    result_file = result_path / f"{student_name}_hw{assignment_number}.md"
+    result_file.write_text(content, encoding="utf-8")
+
+
 def get_prompt_template():
     """
     Возвращает шаблон промпта для оценки домашних заданий.
@@ -257,6 +318,7 @@ def update_evaluation_mapping(
     assignment_file,
     submission_files,
     mapping_file="evaluation_mapping.json",
+    no_github=False,
 ):
     """
     Updates the evaluation mapping JSON with file locations for a student's homework.
@@ -285,6 +347,7 @@ def update_evaluation_mapping(
         "assignment_file": assignment_file,
         "submission_files": [str(p) for p in submission_files],
         "result_file": result_file,
+        "no_github": no_github,
     }
 
     with open(mapping_path, "w", encoding="utf-8") as f:
@@ -362,7 +425,12 @@ def process_assignment(assignment_number, evaluator=None):
 
         print(f"Sending to LLM for {student_name}...")
         result = evaluator(prompt)
+
+        if is_no_github(student_name, assignment_number):
+            result = "⚠️ Без гитхаба\n\n" + result
+
         save_result(student_name, assignment_number, result)
+        save_result_md(student_name, assignment_number, result)
 
     return True
 
@@ -402,6 +470,12 @@ def generate_prompts(assignment_number):
         for file_path in student_files:
             print(f"  - {file_path.name}")
 
+        no_github = False
+        if assignment_number > 4:
+            sub_type = get_submission_type_for_hw(student_name, assignment_number)
+            if sub_type is not None and sub_type != "github":
+                no_github = True
+
         prompt = generate_prompt(
             assignment_number, assignment_text, student_files, student_name
         )
@@ -411,6 +485,7 @@ def generate_prompts(assignment_number):
             assignment_number=assignment_number,
             assignment_file=f"homeworks/{assignment_number}.md",
             submission_files=student_files,
+            no_github=no_github,
         )
         prompts_created += 1
 
