@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from constants import HTML_PAGE_TOP, HTML_PAGE_BOTTOM, HTML_PAGE_MIDDLE
+from src.constants import HTML_PAGE_TOP, HTML_PAGE_BOTTOM, HTML_PAGE_MIDDLE
 
 
 def read_file(path):

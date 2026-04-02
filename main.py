@@ -14,6 +14,8 @@ from pathlib import Path
 import json
 from src.config import setup_logging
 from src.browser import main as browser_main
+from src.clean import clean_files
+from src.generate_html import main as generate_html_report
 from dotenv import load_dotenv
 
 
@@ -226,9 +228,11 @@ def main(mode=None, json_path="submissions.json", submissions_dir="submissions")
     3. Обработка заданий и генерация промптов
     4. Полный цикл (браузер + загрузка)
     5. Статистика
+    6. Очистка данных
+    7. Генерация HTML отчёта
 
     Args:
-        mode: Режим запуска ('browser', 'download', 'process', 'collect', 'stats')
+        mode: Режим запуска ('browser', 'download', 'process', 'collect', 'stats', 'clean', 'report')
         json_path: Путь к JSON файлу со сдачами (для режимов download, collect и stats)
         submissions_dir: Директория для сохранения файлов (для режимов download, collect и stats)
     """
@@ -242,6 +246,10 @@ def main(mode=None, json_path="submissions.json", submissions_dir="submissions")
         run_parallel(json_path, submissions_dir)
     elif mode == "stats":
         count_stats(json_path, submissions_dir)
+    elif mode == "clean":
+        clean_files()
+    elif mode == "report":
+        generate_html_report()
     else:
         interactive_menu()
 
@@ -261,6 +269,8 @@ def interactive_menu():
         print("4. Полный цикл (браузер + загрузка)")
         print("5. Проверить через LLM (→ results.json)")
         print("6. Статистика")
+        print("7. Очистить данные (submissions, result, prompts, evaluation_mapping.json)")
+        print("8. Сгенерировать HTML отчёт")
         print("q. Выйти")
 
         user_input = input("\n> ").strip().lower()
@@ -280,6 +290,10 @@ def interactive_menu():
             process_assignments()
         elif user_input == "6":
             count_stats()
+        elif user_input == "7":
+            clean_files()
+        elif user_input == "8":
+            generate_html_report()
         else:
             print("Некорректный ввод. Попробуйте снова.")
 
@@ -291,8 +305,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "mode",
         nargs="?",
-        choices=["browser", "download", "process", "collect", "stats"],
-        help="Режим запуска: browser, download, process, collect или stats. Если не указан - интерактивное меню.",
+        choices=["browser", "download", "process", "collect", "stats", "clean", "report"],
+        help="Режим запуска: browser, download, process, collect, stats, clean, report. Если не указан - интерактивное меню.",
     )
     parser.add_argument(
         "--json",

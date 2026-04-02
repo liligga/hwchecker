@@ -34,6 +34,11 @@ def clean_files():
             current_dir.mkdir()
             print(f"Directory {the_dir} is created empty")
 
+    mapping = Path("evaluation_mapping.json")
+    if mapping.exists():
+        mapping.unlink()
+        print("evaluation_mapping.json deleted")
+
 
 if __name__ == "__main__":
     clean_files()
