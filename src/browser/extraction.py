@@ -4,7 +4,10 @@ extraction.py - Функции извлечения данных со стран
 Содержит:
 - Извлечение имени студента
 - Извлечение сдачи студента (GitHub ссылка или файл)
+- Извлечение номера домашнего задания из карточки
 """
+
+import re
 
 from .constants import (
     SELECTOR_STUDENT_NAME,
@@ -14,6 +17,30 @@ from .constants import (
 from src.config import get_logger
 
 logger = get_logger(__name__)
+
+
+def extract_homework_number_from_card(card):
+    """
+    Извлекает номер домашнего задания из текста карточки.
+
+    Поддерживает форматы: 'ДЗ 5', 'Задание 5', 'Homework 5', 'HW 5' → 5.
+    Если явный префикс не найден — берёт первое встреченное число.
+
+    Args:
+        card: Локатор элемента карточки Playwright
+
+    Returns:
+        int or None: Номер задания или None если не удалось извлечь
+    """
+    try:
+        text = card.inner_text()
+        match = re.search(r'(?:дз|задани[ея]|homework|hw)[^\d]*(\d+)', text, re.IGNORECASE)
+        if not match:
+            match = re.search(r'\b(\d+)\b', text)
+        return int(match.group(1)) if match else None
+    except Exception as e:
+        logger.error(f"Ошибка при извлечении номера ДЗ из карточки: {e}")
+        return None
 
 
 def extract_student_name(page, student_name_selector=None):

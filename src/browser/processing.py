@@ -19,7 +19,7 @@ from .constants import (
     NETWORKIDLE_TIMEOUT_MS,
 )
 from .navigation import wait_for_sidebar
-from .extraction import extract_student_name, extract_student_submission
+from .extraction import extract_student_name, extract_student_submission, extract_homework_number_from_card
 from src.utils import transliterate_name
 from src.config import get_logger
 
@@ -103,6 +103,7 @@ def collect_homework_urls(
         )
 
         for card in homework_cards:
+            hw_number = extract_homework_number_from_card(card)
             card.click()
             try:
                 page.wait_for_load_state("networkidle", timeout=NETWORKIDLE_TIMEOUT_MS)
@@ -119,8 +120,8 @@ def collect_homework_urls(
                 continue
 
             homework_url = page.url
-            homework_urls.append(homework_url)
-            logger.info(f"Collected homework URL: {homework_url}")
+            homework_urls.append({"url": homework_url, "hw_number": hw_number})
+            logger.info(f"Collected homework URL: {homework_url} (hw_number={hw_number})")
 
             page.goto(student_url)
             try:
@@ -186,7 +187,14 @@ def process_homeworks_sequentially(
     submissions = []
     submissions_dir_path = Path(submissions_dir)
 
-    for url in homework_urls:
+    for item in homework_urls:
+        if isinstance(item, dict):
+            url = item["url"]
+            hw_number = item.get("hw_number")
+        else:
+            url = item
+            hw_number = None
+
         page.goto(url)
         try:
             page.wait_for_load_state("networkidle", timeout=NETWORKIDLE_TIMEOUT_MS)
@@ -211,6 +219,7 @@ def process_homeworks_sequentially(
             "student_folder_name": student_folder_name,
             "submission_type": submission["type"],
             "submission_url": submission["url"],
+            "hw_number": hw_number,
         }
 
         submissions.append(result)
