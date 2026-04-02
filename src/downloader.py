@@ -349,6 +349,12 @@ def parse_github_url(url: str) -> Optional[dict]:
             lambda m: m.group(4),
         ),
         (
+            r"https?://github\.com/([^/]+)/([^/]+)/commit/([a-f0-9]+)",
+            "commit",
+            None,
+            None,
+        ),
+        (
             r"https?://github\.com/([^/]+)/([^/]+)$",
             "repo",
             None,
