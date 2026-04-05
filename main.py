@@ -65,6 +65,7 @@ def process_assignments():
 
     for assignment_number in assignments:
         process_assignment(assignment_number)
+    print("Выполнена проверка всех домашних заданий")
 
 
 def generate_all_prompts():
