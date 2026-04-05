@@ -382,55 +382,83 @@ def save_result(student_name, assignment_number, content, results_file="results.
     print(f"Result saved: {student_name} - Homework {assignment_number}")
 
 
-def process_assignment(assignment_number, evaluator=None):
+def get_students_for_assignment(assignment_number, submissions_dir="submissions"):
+    """
+    Возвращает список студентов, у которых есть файлы для указанного задания.
+
+    Args:
+        assignment_number: Номер задания
+        submissions_dir: Директория с работами студентов
+
+    Returns:
+        list: Список имён студентов, у которых найдены файлы для этого задания
+    """
+    students = get_students_with_work(submissions_dir)
+    return [
+        s for s in students
+        if find_student_work_files(assignment_number, s, submissions_dir)
+    ]
+
+
+def process_assignment(assignment_number, evaluator=None, student_name=None):
     """
     Обрабатывает задание: находит файлы студентов, отправляет в LLM и сохраняет результаты.
 
     Args:
         assignment_number: Номер задания
         evaluator: Функция для оценки (принимает промпт, возвращает результат)
+        student_name: Имя конкретного студента (None — обработать всех)
     """
     if evaluator is None:
         from src.llm import evaluate_homework
 
         evaluator = evaluate_homework
 
-    print(f"\nProcessing Assignment {assignment_number}...")
+    print(f"\nОбработка задания {assignment_number}...", flush=True)
 
     assignment_text = read_assignment_text(assignment_number)
     if assignment_text is None:
-        print(f"Assignment text not found: homeworks/{assignment_number}.md")
+        print(f"Текст задания не найден: homeworks/{assignment_number}.md")
         return False
 
-    students = get_students_with_work()
+    if student_name:
+        students = [student_name]
+    else:
+        students = get_students_with_work()
+
     if not students:
-        print(f"No student work directories found in submissions/")
+        print("Не найдены директории с работами студентов в submissions/")
         return False
 
-    for student_name in students:
-        student_files = find_student_work_files(assignment_number, student_name)
-        if not student_files:
-            print(
-                f"No work files found for {student_name} assignment {assignment_number}"
+    students_with_files = []
+    for s in students:
+        files = find_student_work_files(assignment_number, s)
+        if files:
+            students_with_files.append((s, files))
+
+    if not students_with_files:
+        print(f"Нет файлов для задания {assignment_number}")
+        return False
+
+    total = len(students_with_files)
+    for idx, (s, student_files) in enumerate(students_with_files, 1):
+        prompt_file = Path("prompts") / s / f"{assignment_number}.md"
+        if prompt_file.exists():
+            prompt = prompt_file.read_text(encoding="utf-8")
+        else:
+            prompt = generate_prompt(
+                assignment_number, assignment_text, student_files, s
             )
-            continue
 
-        print(f"Found {len(student_files)} file(s) for {student_name}:")
-        for file_path in student_files:
-            print(f"  - {file_path.name}")
-
-        prompt = generate_prompt(
-            assignment_number, assignment_text, student_files, student_name
-        )
-
-        print(f"Sending to LLM for {student_name}...")
+        print(f"[{idx}/{total}] Отправка ДЗ {assignment_number} студента {s} на проверку...", flush=True)
         result = evaluator(prompt)
+        print(f"[{idx}/{total}] Ответ получен для {s}", flush=True)
 
-        if is_no_github(student_name, assignment_number):
+        if is_no_github(s, assignment_number):
             result = "⚠️ Без гитхаба\n\n" + result
 
-        save_result(student_name, assignment_number, result)
-        save_result_md(student_name, assignment_number, result)
+        save_result(s, assignment_number, result)
+        save_result_md(s, assignment_number, result)
 
     return True
 

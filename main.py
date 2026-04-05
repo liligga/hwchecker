@@ -1,6 +1,7 @@
 from src.utils import (
     get_available_assignments,
     get_students_with_work,
+    get_students_for_assignment,
     process_assignment,
     generate_prompts,
     generate_student_combined_prompts,
@@ -49,23 +50,31 @@ def run_downloader(json_path="submissions.json", submissions_dir="submissions"):
         print(f"Ошибка при запуске загрузчика: {e}")
 
 
-def process_assignments():
+def process_assignments(assignment_number=None, student_name=None):
     """
-    Обрабатывает все доступные задания: находит файлы студентов,
+    Обрабатывает задания: находит файлы студентов,
     отправляет в LLM и сохраняет результаты в results.json.
+
+    Args:
+        assignment_number: Номер конкретного задания (None — все)
+        student_name: Имя конкретного студента (None — все)
     """
     print("\nОбработка заданий...")
 
-    assignments = get_available_assignments()
+    if assignment_number:
+        assignments = [assignment_number]
+    else:
+        assignments = get_available_assignments()
+
     if not assignments:
         print("Задания не найдены в директории homeworks/")
         return
 
-    print(f"Доступные задания: {', '.join(map(str, assignments))}")
+    print(f"Задания для обработки: {', '.join(map(str, assignments))}")
 
-    for assignment_number in assignments:
-        process_assignment(assignment_number)
-    print("Выполнена проверка всех домашних заданий")
+    for num in assignments:
+        process_assignment(num, student_name=student_name)
+    print("Проверка завершена")
 
 
 def generate_all_prompts():
@@ -288,7 +297,38 @@ def interactive_menu():
         elif user_input == "4":
             run_parallel()
         elif user_input == "5":
-            process_assignments()
+            assignments = get_available_assignments()
+            if not assignments:
+                print("Задания не найдены в директории homeworks/")
+                continue
+
+            print(f"\nДоступные задания: {', '.join(map(str, assignments))}")
+            hw_input = input("Номер ДЗ (или 'all' для всех): ").strip().lower()
+
+            if hw_input == "all":
+                process_assignments()
+            elif hw_input.isdigit() and int(hw_input) in assignments:
+                hw_num = int(hw_input)
+                students = get_students_for_assignment(hw_num)
+                if not students:
+                    print(f"Нет студентов с файлами для ДЗ {hw_num}")
+                    continue
+
+                print(f"\nСтуденты с ДЗ {hw_num}:")
+                for i, s in enumerate(students, 1):
+                    print(f"  {i}. {s}")
+                print(f"  all. Все студенты")
+
+                student_input = input("Выберите студента (номер или 'all'): ").strip().lower()
+                if student_input == "all":
+                    process_assignments(assignment_number=hw_num)
+                elif student_input.isdigit() and 1 <= int(student_input) <= len(students):
+                    chosen_student = students[int(student_input) - 1]
+                    process_assignments(assignment_number=hw_num, student_name=chosen_student)
+                else:
+                    print("Некорректный ввод.")
+            else:
+                print("Некорректный номер ДЗ.")
         elif user_input == "6":
             count_stats()
         elif user_input == "7":
@@ -324,10 +364,23 @@ if __name__ == "__main__":
         default="prompts",
         help="Директория с промптами (для режима stats)",
     )
+    parser.add_argument(
+        "--hw",
+        type=int,
+        default=None,
+        help="Номер конкретного ДЗ для обработки (для режима process)",
+    )
+    parser.add_argument(
+        "--student",
+        default=None,
+        help="Имя папки студента для обработки (для режима process)",
+    )
 
     args = parser.parse_args()
 
     if args.mode == "stats":
         count_stats(args.json, args.submissions_dir, args.prompts_dir)
+    elif args.mode == "process":
+        process_assignments(assignment_number=args.hw, student_name=args.student)
     else:
         main(args.mode, args.json, args.submissions_dir)
