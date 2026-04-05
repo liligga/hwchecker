@@ -12,7 +12,7 @@ client = OpenAI(
 
 def evaluate_homework(prompt: str) -> str:
     completion = client.chat.completions.create(
-        model="glm-4.7",
+        model="glm-5",
         messages=[{"role": "user", "content": prompt}],
     )
     return completion.choices[0].message.content
