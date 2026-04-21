@@ -1,0 +1,16 @@
+venv/
+.venv/
+__pycache__/
+.git/
+.env
+.ruff_cache/
+.serena/
+.claude/
+submissions/
+prompts/
+result/
+homeworks/
+submissions.json
+evaluation_mapping.json
+evaluations.html
+results.json
