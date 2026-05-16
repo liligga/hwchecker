@@ -20,7 +20,7 @@ from .constants import (
     SELECTOR_SIDEBAR,
     SELECTOR_STUDENT_LIST,
 )
-from src.config import get_logger
+from hwchecker.config import get_logger
 
 logger = get_logger(__name__)
 

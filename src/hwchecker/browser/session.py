@@ -35,7 +35,7 @@ from .processing import (
 from .navigation import (
     get_student_urls as _get_student_urls,
 )
-from src.config import get_logger
+from hwchecker.config import get_logger
 
 logger = get_logger(__name__)
 
@@ -50,7 +50,7 @@ def start_downloader_thread(
         json_path: Путь к JSON файлу со сдачами
         submissions_dir: Директория для сохранения файлов
     """
-    from src.downloader import main as downloader_main
+    from hwchecker.downloader import main as downloader_main
 
     def run_downloader():
         logger.info("Запуск загрузчика в фоновом режиме...")
@@ -154,6 +154,7 @@ def run_browsing_session(config):
                         homework_urls,
                         config["my_github"],
                         auto_download=config.get("auto_download", False),
+                        fetch_notion=config.get("fetch_notion", True),
                     )
                     logger.info("Processed all homework pages")
 

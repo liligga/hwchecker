@@ -14,7 +14,7 @@ from .constants import (
     SELECTOR_HW_WRAPPER,
     SELECTOR_FILE_KEEPER,
 )
-from src.config import get_logger
+from hwchecker.config import get_logger
 
 logger = get_logger(__name__)
 
@@ -64,6 +64,38 @@ def extract_student_name(page, student_name_selector=None):
         return None
     except Exception as e:
         logger.error(f"Ошибка при извлечении имени студента: {e}")
+        return None
+
+
+def extract_homework_assignment_link(page, hw_wrapper_selector=None):
+    """
+    Извлекает ссылку на задание из первого _hwWrapper_ (не GitHub).
+
+    Первый _hwWrapper_ содержит описание задания с внешней ссылкой (Notion и др.),
+    в отличие от последнего — который содержит сдачу студента.
+
+    Args:
+        page: Объект страницы Playwright
+        hw_wrapper_selector: Селектор контейнера с домашней работой
+
+    Returns:
+        str or None: URL ссылки на задание или None если не найдено
+    """
+    if hw_wrapper_selector is None:
+        hw_wrapper_selector = SELECTOR_HW_WRAPPER
+    try:
+        hw_wrappers = page.locator(hw_wrapper_selector)
+        if hw_wrappers.count() == 0:
+            return None
+        wrapper = hw_wrappers.nth(0)  # первый блок = описание задания
+        links = wrapper.locator('a[target="_blank"][rel="noopener noreferrer"]')
+        for i in range(links.count()):
+            href = links.nth(i).get_attribute("href")
+            if href and "github.com" not in href:
+                return href
+        return None
+    except Exception as e:
+        logger.error(f"Ошибка при извлечении ссылки на задание: {e}")
         return None
 
 

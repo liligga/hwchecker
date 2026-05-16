@@ -14,7 +14,7 @@ import urllib.parse
 from pathlib import Path
 from typing import Optional
 import aiohttp
-from src.config import get_logger
+from hwchecker.config import get_logger
 
 logger = get_logger(__name__)
 
@@ -202,14 +202,14 @@ def fetch_fresh_presigned_url(homework_url: str) -> Optional[str]:
     """
     try:
         from playwright.sync_api import sync_playwright
-        from src.browser.config import load_config
-        from src.browser.navigation import (
+        from hwchecker.browser.config import load_config
+        from hwchecker.browser.navigation import (
             perform_login,
             wait_for_login_success,
             navigate_to_page,
         )
-        from src.browser.extraction import extract_student_submission
-        from src.browser.constants import (
+        from hwchecker.browser.extraction import extract_student_submission
+        from hwchecker.browser.constants import (
             NETWORKIDLE_TIMEOUT_MS,
             SIDEBAR_WAIT_TIMEOUT_MS,
             SELECTOR_SIDEBAR,
@@ -355,6 +355,12 @@ def parse_github_url(url: str) -> Optional[dict]:
             None,
         ),
         (
+            r"https?://github\.com/([^/]+)/([^/]+)/commits/([^/]+)/?",
+            "repo",
+            lambda m: m.group(3),
+            None,
+        ),
+        (
             r"https?://github\.com/([^/]+)/([^/]+)$",
             "repo",
             None,
@@ -433,7 +439,8 @@ async def clone_github_repo(
 
         owner = parsed["owner"]
         repo = parsed["repo"]
-        branch = parsed["branch"] or "main"
+        explicit_branch = parsed["branch"]
+        branch = explicit_branch or "main"
 
         clone_url = f"https://github.com/{owner}/{repo}.git"
 
@@ -442,7 +449,6 @@ async def clone_github_repo(
         use_temp = not str(dest_path).isascii()
         temp_dir = None
         NON_RETRYABLE_GIT_ERRORS = [
-            "not found in upstream origin",
             "Repository not found",
             "could not read Username",
             "fatal: unable to access",
@@ -468,19 +474,13 @@ async def clone_github_repo(
 
                 await asyncio.sleep(1 + random.uniform(0, 1))
 
-                cmd = [
-                    "git",
-                    "clone",
-                    "--depth",
-                    str(depth),
-                    "--branch",
-                    branch,
-                    clone_url,
-                    str(clone_target),
-                ]
+                cmd = ["git", "clone", "--depth", str(depth)]
+                if branch:
+                    cmd += ["--branch", branch]
+                cmd += [clone_url, str(clone_target)]
 
                 logger.info(
-                    f"Попытка {attempt + 1}/{max_retries}: клонирование {clone_url} (ветка: {branch})"
+                    f"Попытка {attempt + 1}/{max_retries}: клонирование {clone_url} (ветка: {branch or 'default'})"
                 )
 
                 result = await asyncio.create_subprocess_exec(
@@ -511,6 +511,14 @@ async def clone_github_repo(
                         f"Ошибка клонирования {clone_url} (код возврата: {result.returncode})"
                     )
                     logger.error(f"Ошибка git:\n{error_msg}")
+
+                    # Если ветка не найдена и была подставлена дефолтная — пробуем без --branch
+                    if "not found in upstream origin" in error_msg and not explicit_branch:
+                        logger.warning(
+                            f"Ветка '{branch}' не найдена, повторяем клонирование без указания ветки"
+                        )
+                        branch = None  # убираем --branch из следующей попытки
+                        continue
 
                     if any(msg in error_msg for msg in NON_RETRYABLE_GIT_ERRORS):
                         logger.error(
@@ -734,6 +742,7 @@ async def process_all_submissions(
     }
     async with aiohttp.ClientSession(headers=headers) as session:
         tasks = []
+        submissions = [sub for sub in submissions if "_complete" not in sub]
         submissions_with_index = [(sub, i) for i, sub in enumerate(submissions)]
 
         for submission, idx in submissions_with_index:

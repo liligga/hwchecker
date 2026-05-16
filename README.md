@@ -13,27 +13,25 @@ playwright install chromium
 
 ```
 hwchecker/
-├── main.py                 # Главный скрипт - интерфейс для запуска всех процессов
-├── requirements.txt        # Зависимости проекта
-├── results.json            # Результаты проверки (автогенерируется)
+├── main.py                  # Совместимый wrapper для CLI
+├── bot.py                   # Совместимый wrapper для Telegram bot
+├── requirements.txt         # Зависимости проекта
+├── results.json             # Результаты проверки (автогенерируется)
 ├── src/
-│   ├── config.py          # Настройки логирования и кодировки
-│   ├── constants.py       # Шаблоны промптов и HTML
-│   ├── utils.py          # Утилиты для обработки заданий
-│   ├── llm.py            # Интеграция с LLM (Z.AI)
-│   ├── clean.py          # Очистка директорий
-│   ├── downloader.py     # Загрузка файлов и GitHub репозиториев
-│   ├── generate_html.py  # Генерация HTML страниц с оценками
-│   └── browser/          # Модуль для работы с браузером
-│       ├── constants.py   # Таймауты и селекторы
-│       ├── config.py     # Загрузка конфигурации
-│       ├── navigation.py # Навигация по страницам
-│       ├── extraction.py # Извлечение данных
-│       ├── processing.py # Обработка домашних заданий
-│       └── session.py    # Управление сессией браузера
-├── homeworks/            # Папка с условиями заданий (.md файлы)
-├── submissions/          # Папка с работами студентов
-└── result/               # Папка с результатами проверки
+│   └── hwchecker/
+│       ├── application/     # Общие use cases/services для CLI и bot
+│       ├── entrypoints/     # CLI и Telegram adapters
+│       ├── browser/         # Playwright-сбор данных из LMS
+│       ├── config.py        # Настройки логирования и кодировки
+│       ├── constants.py     # Шаблоны промптов и HTML
+│       ├── utils.py         # Обработка заданий и генерация промптов
+│       ├── llm.py           # Интеграция с LLM (Z.AI)
+│       ├── clean.py         # Очистка директорий
+│       ├── downloader.py    # Загрузка файлов и GitHub репозиториев
+│       └── generate_html.py # Генерация HTML страниц с оценками
+├── homeworks/               # Папка с условиями заданий (.md файлы)
+├── submissions/             # Папка с работами студентов
+└── result/                  # Папка с результатами проверки
 ```
 
 ## Настройка
@@ -96,13 +94,13 @@ python main.py download --json submissions.json --submissions-dir submissions
 ### Генерация HTML
 
 ```bash
-python -m src.generate_html
+PYTHONPATH=src python -m hwchecker.generate_html
 ```
 
 ## Очистка
 
 ```bash
-python -m src.clean
+PYTHONPATH=src python -m hwchecker.clean
 ```
 
 Очищает папки `submissions`, `result`, `prompts`.

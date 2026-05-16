@@ -81,7 +81,7 @@ async def cmd_start(message: Message):
 
 @router.message(Command("stats"))
 async def cmd_stats(message: Message):
-    from main import count_stats
+    from hwchecker.application.services import count_stats
 
     await message.answer("Считаю...")
     text = await _run(lambda: _capture(count_stats))
@@ -90,7 +90,7 @@ async def cmd_stats(message: Message):
 
 @router.message(Command("collect"))
 async def cmd_collect(message: Message):
-    from main import run_browser, run_downloader
+    from hwchecker.application.services import run_browser, run_downloader
 
     await message.answer("Запускаю браузер...")
     try:
@@ -104,7 +104,7 @@ async def cmd_collect(message: Message):
 
 @router.message(Command("download"))
 async def cmd_download(message: Message):
-    from main import run_downloader
+    from hwchecker.application.services import run_downloader
 
     await message.answer("Загружаю файлы...")
     try:
@@ -116,7 +116,7 @@ async def cmd_download(message: Message):
 
 @router.message(Command("prompts"))
 async def cmd_prompts(message: Message):
-    from main import generate_all_prompts
+    from hwchecker.application.services import generate_all_prompts
 
     await message.answer("Генерирую промпты...")
     try:
@@ -128,7 +128,7 @@ async def cmd_prompts(message: Message):
 
 @router.message(Command("evaluate"))
 async def cmd_evaluate(message: Message):
-    from main import process_assignments
+    from hwchecker.application.services import process_assignments
 
     parts = message.text.split()
     hw_num = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else None
@@ -143,11 +143,11 @@ async def cmd_evaluate(message: Message):
 
 @router.message(Command("report"))
 async def cmd_report(message: Message):
-    from src.generate_html import main as generate_html_report
+    from hwchecker.application.services import generate_report
 
     await message.answer("Генерирую HTML отчёт...")
     try:
-        await _run(generate_html_report)
+        await _run(generate_report)
         await message.answer("Отчёт готов: evaluations.html")
     except Exception as e:
         await message.answer(f"Ошибка: {e}")
@@ -155,8 +155,8 @@ async def cmd_report(message: Message):
 
 @router.message(Command("run"))
 async def cmd_run(message: Message):
-    from main import generate_all_prompts, process_assignments, run_browser, run_downloader
-    from src.generate_html import main as generate_html_report
+    from hwchecker.application.services import generate_all_prompts, process_assignments, run_browser, run_downloader
+    from hwchecker.application.services import generate_report
 
     await message.answer("Полный цикл запущен...")
     steps = [
@@ -164,7 +164,7 @@ async def cmd_run(message: Message):
         ("2/5 Загрузка...", run_downloader, {}),
         ("3/5 Промпты...", generate_all_prompts, {}),
         ("4/5 Оценка LLM...", process_assignments, {}),
-        ("5/5 HTML отчёт...", generate_html_report, {}),
+        ("5/5 HTML отчёт...", generate_report, {}),
     ]
     try:
         for label, fn, kwargs in steps:

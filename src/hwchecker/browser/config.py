@@ -8,7 +8,7 @@ config.py - Конфигурация для браузера.
 
 import os
 from dotenv import load_dotenv
-from src.config import get_logger
+from hwchecker.config import get_logger
 
 logger = get_logger(__name__)
 
