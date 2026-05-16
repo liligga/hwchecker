@@ -15,6 +15,11 @@ from aiogram.types import (
 )
 from dotenv import load_dotenv
 
+from hwchecker.bootstrap import create_application
+
+
+app = create_application()
+
 
 class AdminFilter(BaseFilter):
     async def __call__(self, event: Message | CallbackQuery) -> bool:
@@ -81,22 +86,18 @@ async def cmd_start(message: Message):
 
 @router.message(Command("stats"))
 async def cmd_stats(message: Message):
-    from hwchecker.application.services import count_stats
-
     await message.answer("Считаю...")
-    text = await _run(lambda: _capture(count_stats))
+    text = await _run(lambda: _capture(app.count_stats))
     await message.answer(text.strip() or "Нет данных")
 
 
 @router.message(Command("collect"))
 async def cmd_collect(message: Message):
-    from hwchecker.application.services import run_browser, run_downloader
-
     await message.answer("Запускаю браузер...")
     try:
-        await _run(run_browser)
+        await _run(app.run_browser)
         await message.answer("Браузер готов. Запускаю загрузчик...")
-        await _run(run_downloader)
+        await _run(app.run_downloader)
         await message.answer("Сбор завершён")
     except Exception as e:
         await message.answer(f"Ошибка: {e}")
@@ -104,11 +105,9 @@ async def cmd_collect(message: Message):
 
 @router.message(Command("download"))
 async def cmd_download(message: Message):
-    from hwchecker.application.services import run_downloader
-
     await message.answer("Загружаю файлы...")
     try:
-        await _run(run_downloader)
+        await _run(app.run_downloader)
         await message.answer("Загрузка завершена")
     except Exception as e:
         await message.answer(f"Ошибка: {e}")
@@ -116,11 +115,9 @@ async def cmd_download(message: Message):
 
 @router.message(Command("prompts"))
 async def cmd_prompts(message: Message):
-    from hwchecker.application.services import generate_all_prompts
-
     await message.answer("Генерирую промпты...")
     try:
-        await _run(generate_all_prompts)
+        await _run(app.generate_all_prompts)
         await message.answer("Промпты созданы")
     except Exception as e:
         await message.answer(f"Ошибка: {e}")
@@ -128,14 +125,12 @@ async def cmd_prompts(message: Message):
 
 @router.message(Command("evaluate"))
 async def cmd_evaluate(message: Message):
-    from hwchecker.application.services import process_assignments
-
     parts = message.text.split()
     hw_num = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else None
     label = f"ДЗ №{hw_num}" if hw_num else "все ДЗ"
     await message.answer(f"Оцениваю {label}...")
     try:
-        await _run(process_assignments, assignment_number=hw_num)
+        await _run(app.process_assignments, assignment_number=hw_num)
         await message.answer(f"Оценка {label} завершена")
     except Exception as e:
         await message.answer(f"Ошибка: {e}")
@@ -143,11 +138,9 @@ async def cmd_evaluate(message: Message):
 
 @router.message(Command("report"))
 async def cmd_report(message: Message):
-    from hwchecker.application.services import generate_report
-
     await message.answer("Генерирую HTML отчёт...")
     try:
-        await _run(generate_report)
+        await _run(app.generate_report)
         await message.answer("Отчёт готов: evaluations.html")
     except Exception as e:
         await message.answer(f"Ошибка: {e}")
@@ -155,16 +148,13 @@ async def cmd_report(message: Message):
 
 @router.message(Command("run"))
 async def cmd_run(message: Message):
-    from hwchecker.application.services import generate_all_prompts, process_assignments, run_browser, run_downloader
-    from hwchecker.application.services import generate_report
-
     await message.answer("Полный цикл запущен...")
     steps = [
-        ("1/5 Браузер...", run_browser, {}),
-        ("2/5 Загрузка...", run_downloader, {}),
-        ("3/5 Промпты...", generate_all_prompts, {}),
-        ("4/5 Оценка LLM...", process_assignments, {}),
-        ("5/5 HTML отчёт...", generate_report, {}),
+        ("1/5 Браузер...", app.run_browser, {}),
+        ("2/5 Загрузка...", app.run_downloader, {}),
+        ("3/5 Промпты...", app.generate_all_prompts, {}),
+        ("4/5 Оценка LLM...", app.process_assignments, {}),
+        ("5/5 HTML отчёт...", app.generate_report, {}),
     ]
     try:
         for label, fn, kwargs in steps:
