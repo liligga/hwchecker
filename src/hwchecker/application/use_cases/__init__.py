@@ -4,7 +4,10 @@ from hwchecker.application.use_cases.collect_stats import count_stats
 from hwchecker.application.use_cases.download_submissions import run_downloader
 from hwchecker.application.use_cases.generate_prompts import generate_all_prompts
 from hwchecker.application.use_cases.generate_report import generate_report
-from hwchecker.application.use_cases.process_assignments import process_assignments
+from hwchecker.application.use_cases.process_assignments import (
+    ProcessAssignmentsUseCase,
+    process_assignments,
+)
 
 __all__ = [
     "clean_data",
@@ -12,6 +15,7 @@ __all__ = [
     "generate_all_prompts",
     "generate_report",
     "process_assignments",
+    "ProcessAssignmentsUseCase",
     "run_browser",
     "run_downloader",
     "run_parallel",

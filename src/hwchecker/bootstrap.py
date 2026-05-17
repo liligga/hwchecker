@@ -3,11 +3,11 @@ import punq
 from hwchecker.application.app import Application
 from hwchecker.application.ports import AssignmentRepository
 from hwchecker.application.use_cases import (
+    ProcessAssignmentsUseCase,
     clean_data,
     count_stats,
     generate_all_prompts,
     generate_report,
-    process_assignments,
     run_browser,
     run_downloader,
     run_parallel,
@@ -20,20 +20,23 @@ def build_container() -> punq.Container:
 
     container.register("run_browser", instance=run_browser)
     container.register("run_downloader", instance=run_downloader)
-    container.register("process_assignments", instance=process_assignments)
     container.register("generate_all_prompts", instance=generate_all_prompts)
     container.register("count_stats", instance=count_stats)
     container.register("run_parallel", instance=run_parallel)
     container.register("clean_data", instance=clean_data)
     container.register("generate_report", instance=generate_report)
     container.register(AssignmentRepository, instance=FilesystemAssignmentRepository())
+    container.register(
+        ProcessAssignmentsUseCase,
+        instance=ProcessAssignmentsUseCase(container.resolve(AssignmentRepository)),
+    )
 
     container.register(
         Application,
         instance=Application(
             run_browser=container.resolve("run_browser"),
             run_downloader=container.resolve("run_downloader"),
-            process_assignments=container.resolve("process_assignments"),
+            process_assignments=container.resolve(ProcessAssignmentsUseCase),
             generate_all_prompts=container.resolve("generate_all_prompts"),
             count_stats=container.resolve("count_stats"),
             run_parallel=container.resolve("run_parallel"),
