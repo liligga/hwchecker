@@ -1,4 +1,4 @@
-from hwchecker.application.ports import AssignmentRepository
+from hwchecker.application.ports import AssignmentRepository, PromptRepository
 from hwchecker.utils import (
     generate_prompts,
     generate_student_combined_prompts,
@@ -8,8 +8,13 @@ from hwchecker.utils import (
 
 
 class GeneratePromptsUseCase:
-    def __init__(self, assignment_repository: AssignmentRepository):
+    def __init__(
+        self,
+        assignment_repository: AssignmentRepository,
+        prompt_repository: PromptRepository,
+    ):
         self.assignment_repository = assignment_repository
+        self.prompt_repository = prompt_repository
 
     def __call__(self):
         print("\nГенерация промптов...")
@@ -23,16 +28,16 @@ class GeneratePromptsUseCase:
 
         total_prompts = 0
         for assignment_number in assignments:
-            count = generate_prompts(assignment_number)
+            count = self.prompt_repository.generate_assignment_prompts(assignment_number)
             total_prompts += count
 
         print(f"\nВсего создано промптов по заданиям: {total_prompts}")
 
         print("\nГенерация объединённых промптов (all.md)...")
-        students = get_students_with_work()
+        students = self.prompt_repository.get_students_with_work()
         combined_count = 0
         for student_name in students:
-            if generate_student_combined_prompts(student_name):
+            if self.prompt_repository.generate_student_combined_prompts(student_name):
                 combined_count += 1
 
         print(f"Объединённых промптов создано: {combined_count}")

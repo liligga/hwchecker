@@ -1,7 +1,7 @@
 import punq
 
 from hwchecker.application.app import Application
-from hwchecker.application.ports import AssignmentRepository
+from hwchecker.application.ports import AssignmentRepository, PromptRepository
 from hwchecker.application.use_cases import (
     GeneratePromptsUseCase,
     ProcessAssignmentsUseCase,
@@ -12,7 +12,10 @@ from hwchecker.application.use_cases import (
     run_downloader,
     run_parallel,
 )
-from hwchecker.infrastructure.storage import FilesystemAssignmentRepository
+from hwchecker.infrastructure.storage import (
+    FilesystemAssignmentRepository,
+    FilesystemPromptRepository,
+)
 
 
 def build_container() -> punq.Container:
@@ -25,13 +28,17 @@ def build_container() -> punq.Container:
     container.register("clean_data", instance=clean_data)
     container.register("generate_report", instance=generate_report)
     container.register(AssignmentRepository, instance=FilesystemAssignmentRepository())
+    container.register(PromptRepository, instance=FilesystemPromptRepository())
     container.register(
         ProcessAssignmentsUseCase,
         instance=ProcessAssignmentsUseCase(container.resolve(AssignmentRepository)),
     )
     container.register(
         GeneratePromptsUseCase,
-        instance=GeneratePromptsUseCase(container.resolve(AssignmentRepository)),
+        instance=GeneratePromptsUseCase(
+            container.resolve(AssignmentRepository),
+            container.resolve(PromptRepository),
+        ),
     )
 
     container.register(
