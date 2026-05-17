@@ -1,6 +1,8 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from hwchecker.application.ports import AssignmentRepository
+
 
 @dataclass(frozen=True)
 class Application:
@@ -12,5 +14,4 @@ class Application:
     run_parallel: Callable[..., None]
     clean_data: Callable[..., None]
     generate_report: Callable[..., None]
-    get_available_assignments: Callable[..., list[int]]
-    get_students_for_assignment: Callable[..., list[str]]
+    assignment_repository: AssignmentRepository

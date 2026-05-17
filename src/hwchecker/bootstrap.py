@@ -1,6 +1,7 @@
 import punq
 
 from hwchecker.application.app import Application
+from hwchecker.application.ports import AssignmentRepository
 from hwchecker.application.use_cases import (
     clean_data,
     count_stats,
@@ -11,7 +12,7 @@ from hwchecker.application.use_cases import (
     run_downloader,
     run_parallel,
 )
-from hwchecker.utils import get_available_assignments, get_students_for_assignment
+from hwchecker.infrastructure.storage import FilesystemAssignmentRepository
 
 
 def build_container() -> punq.Container:
@@ -25,8 +26,7 @@ def build_container() -> punq.Container:
     container.register("run_parallel", instance=run_parallel)
     container.register("clean_data", instance=clean_data)
     container.register("generate_report", instance=generate_report)
-    container.register("get_available_assignments", instance=get_available_assignments)
-    container.register("get_students_for_assignment", instance=get_students_for_assignment)
+    container.register(AssignmentRepository, instance=FilesystemAssignmentRepository())
 
     container.register(
         Application,
@@ -39,8 +39,7 @@ def build_container() -> punq.Container:
             run_parallel=container.resolve("run_parallel"),
             clean_data=container.resolve("clean_data"),
             generate_report=container.resolve("generate_report"),
-            get_available_assignments=container.resolve("get_available_assignments"),
-            get_students_for_assignment=container.resolve("get_students_for_assignment"),
+            assignment_repository=container.resolve(AssignmentRepository),
         ),
     )
 

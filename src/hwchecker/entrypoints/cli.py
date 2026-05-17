@@ -61,7 +61,7 @@ def interactive_menu():
         elif user_input == "5":
             app.generate_all_prompts()
         elif user_input == "6":
-            assignments = app.get_available_assignments()
+            assignments = app.assignment_repository.get_available_assignments()
             if not assignments:
                 print("Задания не найдены в директории homeworks/")
                 continue
@@ -73,7 +73,7 @@ def interactive_menu():
                 app.process_assignments()
             elif hw_input.isdigit() and int(hw_input) in assignments:
                 hw_num = int(hw_input)
-                students = app.get_students_for_assignment(hw_num)
+                students = app.assignment_repository.get_students_for_assignment(hw_num)
                 if not students:
                     print(f"Нет студентов с файлами для ДЗ {hw_num}")
                     continue
